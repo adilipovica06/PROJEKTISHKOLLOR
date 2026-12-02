@@ -1,14 +1,6 @@
 
 <?php
 session_start();
-
-if (!isset($_SESSION["user_id"])) {
-    header("Location: login.php");
-    exit();
-}
-
-$username = $_SESSION["username"] ?? "Përdoruesi";
-$initial = strtoupper(substr($username, 0, 1));
 ?>
 
 <!DOCTYPE html>
@@ -27,340 +19,215 @@ $initial = strtoupper(substr($username, 0, 1));
         }
 
         body {
-            background: #f4f7fb;
-            color: #1e293b;
+            background: #f3f7fd;
+            color: #102344;
         }
 
-        /* SIDEBAR */
-        .sidebar {
-            width: 250px;
-            height: 100vh;
-            background: #111827;
-            position: fixed;
-            top: 0;
-            left: 0;
-            padding: 25px 18px;
+        /* NAVBAR */
+        .navbar {
+            height: 85px;
+            background: #071b3d;
             display: flex;
-            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4%;
+            position: relative;
+            z-index: 10;
         }
 
         .logo {
             color: white;
-            font-size: 23px;
-            margin-bottom: 45px;
+            font-size: 29px;
+            font-weight: bold;
+            text-decoration: none;
         }
 
         .logo span {
-            color: #3b82f6;
+            color: #168cff;
         }
 
-        nav {
+        .nav-links {
             display: flex;
-            flex-direction: column;
-            gap: 10px;
+            align-items: center;
+            gap: 50px;
         }
 
-        nav a {
-            color: #cbd5e1;
+        .nav-links a {
+            color: white;
             text-decoration: none;
-            padding: 14px;
-            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 30px 0;
             transition: 0.3s;
         }
 
-        nav a:hover,
-        nav a.active {
-            background: #2563eb;
-            color: white;
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: #168cff;
+            border-bottom: 4px solid #168cff;
         }
 
-        .logout {
-            margin-top: auto;
-            color: #f87171;
-            text-decoration: none;
-            padding: 14px;
-        }
-
-        /* MAIN */
-        .main {
-            margin-left: 250px;
-            padding: 25px 35px;
-        }
-
-        /* TOPBAR */
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: white;
-            padding: 17px 22px;
-            border-radius: 12px;
-            margin-bottom: 35px;
-            box-shadow: 0 2px 10px #00000008;
-        }
-
-        .search {
-            border: 1px solid #e2e8f0;
-            padding: 11px 15px;
+        .login-btn {
+            background: #123b70;
+            padding: 12px 22px !important;
             border-radius: 8px;
-            width: 300px;
-            outline: none;
+            border: none !important;
         }
 
-        .admin {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 600;
-        }
-
-        .admin b {
-            background: #2563eb;
-            color: white;
-            width: 35px;
-            height: 35px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        /* HEADING */
-        .heading {
-            margin-bottom: 30px;
-        }
-
-        .heading h1 {
-            font-size: 30px;
-            margin-bottom: 10px;
-        }
-
-        .heading p {
-            color: #64748b;
-            line-height: 1.7;
+        .login-btn:hover {
+            background: #168cff;
+            color: white !important;
         }
 
         /* HERO */
         .hero {
-            background: linear-gradient(120deg, #172554, #2563eb);
-            padding: 45px;
-            border-radius: 18px;
+            min-height: 300px;
+            background:
+                linear-gradient(90deg, rgba(3, 24, 57, 0.97), rgba(0, 65, 145, 0.82)),
+                url('warehouse.jpg');
+
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 50px 4%;
             color: white;
-            margin-bottom: 35px;
         }
 
-        .hero h2 {
-            font-size: 32px;
-            margin-bottom: 15px;
+        .hero h1 {
+            font-size: 62px;
+            margin-bottom: 22px;
         }
 
-        .hero p {
-            max-width: 650px;
-            line-height: 1.8;
-            color: #dbeafe;
+        .hero h1 span {
+            color: #168cff;
+        }
+
+        .breadcrumb {
+            font-size: 21px;
+            color: #dceaff;
+        }
+
+        .breadcrumb a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .breadcrumb span {
+            margin: 0 15px;
+            color: #168cff;
         }
 
         /* FEATURES */
-        .section-title {
-            font-size: 23px;
-            margin-bottom: 20px;
+        .features {
+            padding: 60px 4% 80px;
+            text-align: center;
         }
 
-        .features-grid {
+        .features h2 {
+            font-size: 38px;
+            margin-bottom: 18px;
+            color: #102344;
+        }
+
+        .underline {
+            width: 130px;
+            height: 6px;
+            background: linear-gradient(90deg, #168cff, #35c4e8);
+            margin: 0 auto 35px;
+            border-radius: 10px;
+        }
+
+        .feature-container {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 22px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            max-width: 1400px;
+            margin: auto;
         }
 
         .feature-card {
             background: white;
-            padding: 27px;
-            border-radius: 14px;
-            box-shadow: 0 3px 12px #00000008;
+            padding: 35px 22px;
+            border-radius: 18px;
+            min-height: 280px;
+            box-shadow: 0 8px 25px rgba(20, 60, 110, 0.07);
             transition: 0.3s;
-            border: 1px solid transparent;
         }
 
         .feature-card:hover {
-            transform: translateY(-5px);
-            border-color: #bfdbfe;
-            box-shadow: 0 8px 20px #2563eb12;
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(20, 60, 110, 0.13);
         }
 
         .feature-icon {
-            width: 55px;
-            height: 55px;
-            background: #eff6ff;
-            color: #2563eb;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 13px;
-            font-size: 27px;
-            margin-bottom: 20px;
-        }
-
-        .feature-card h3 {
-            font-size: 18px;
-            margin-bottom: 12px;
-        }
-
-        .feature-card p {
-            color: #64748b;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        /* BENEFITS */
-        .benefits {
-            background: white;
-            padding: 30px;
-            border-radius: 14px;
-            margin-top: 35px;
-        }
-
-        .benefits h2 {
+            font-size: 58px;
+            color: #168cff;
             margin-bottom: 22px;
         }
 
-        .benefit-list {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
+        .feature-card h3 {
+            font-size: 24px;
+            margin-bottom: 18px;
+            color: #102344;
         }
 
-        .benefit {
-            display: flex;
-            align-items: flex-start;
-            gap: 13px;
-        }
-
-        .check {
-            background: #dcfce7;
-            color: #16a34a;
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .benefit h3 {
-            font-size: 16px;
-            margin-bottom: 7px;
-        }
-
-        .benefit p {
-            color: #64748b;
-            font-size: 14px;
+        .feature-card p {
+            font-size: 18px;
             line-height: 1.6;
+            color: #526176;
         }
 
-        /* CTA */
-        .bottom {
-            background: #eff6ff;
-            padding: 35px;
-            margin-top: 30px;
-            border-radius: 14px;
-            text-align: center;
-        }
-
-        .bottom h2 {
-            margin-bottom: 12px;
-        }
-
-        .bottom p {
-            color: #64748b;
-            margin-bottom: 20px;
-        }
-
-        .contact-btn {
-            display: inline-block;
-            background: #2563eb;
+        /* FOOTER */
+        footer {
+            background: #071b3d;
             color: white;
-            padding: 12px 25px;
-            border-radius: 8px;
-            text-decoration: none;
-            transition: 0.3s;
-        }
-
-        .contact-btn:hover {
-            background: #1d4ed8;
+            text-align: center;
+            padding: 25px;
+            font-size: 15px;
         }
 
         /* RESPONSIVE */
-        @media(max-width: 1100px) {
-            .features-grid {
+        @media (max-width: 1000px) {
+            .feature-container {
                 grid-template-columns: repeat(2, 1fr);
             }
+
+            .nav-links {
+                gap: 20px;
+            }
         }
 
-        @media(max-width: 900px) {
-            .sidebar {
-                width: 200px;
-            }
-
-            .main {
-                margin-left: 200px;
+        @media (max-width: 650px) {
+            .navbar {
+                height: auto;
                 padding: 20px;
-            }
-        }
-
-        @media(max-width: 650px) {
-            .sidebar {
-                width: 65px;
-                padding: 15px 8px;
+                flex-direction: column;
+                gap: 20px;
             }
 
-            .logo {
-                font-size: 0;
-                text-align: center;
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px;
             }
 
-            .logo span {
-                font-size: 25px;
+            .nav-links a {
+                font-size: 14px;
+                padding: 8px 0;
             }
 
-            nav a {
-                font-size: 0;
-                text-align: center;
+            .hero h1 {
+                font-size: 40px;
             }
 
-            nav a span {
-                display: none;
+            .features h2 {
+                font-size: 27px;
             }
 
-            .logout {
-                font-size: 0;
-                text-align: center;
-            }
-
-            .main {
-                margin-left: 65px;
-                padding: 15px;
-            }
-
-            .features-grid,
-            .benefit-list {
+            .feature-container {
                 grid-template-columns: 1fr;
-            }
-
-            .hero {
-                padding: 30px 22px;
-            }
-
-            .hero h2 {
-                font-size: 25px;
-            }
-
-            .search {
-                width: 130px;
-            }
-
-            .heading h1 {
-                font-size: 24px;
             }
         }
     </style>
@@ -368,220 +235,106 @@ $initial = strtoupper(substr($username, 0, 1));
 
 <body>
 
-<aside class="sidebar">
+    <!-- NAVBAR -->
+    <nav class="navbar">
 
-    <h2 class="logo"><span>⬡</span> Inventari.io</h2>
+        <a href="index.php" class="logo">
+            📦 Inventari<span>.io</span>
+        </a>
 
-    <nav>
-        <a href="dashboard.php">▦ <span>Dashboard</span></a>
-        <a href="produktet.php">⬡ <span>Produktet</span></a>
-        <a href="porosite.php">🛒 <span>Porositë</span></a>
-        <a href="klientet.php">♧ <span>Klientët</span></a>
-        <a href="raportet.php">▤ <span>Raportet</span></a>
-        <a href="cilsimet.php">⚙ <span>Cilësimet</span></a>
-        <a href="rrethnesh.php">ⓘ <span>Rreth Nesh</span></a>
-        <a href="karakteristikat.php" class="active">✦ <span>Karakteristikat</span></a>
-    </nav>
-
-    <a href="logout.php" class="logout">
-        ⇥ Dil nga llogaria
-    </a>
-
-</aside>
-
-<main class="main">
-
-    <!-- TOPBAR -->
-    <header class="topbar">
-
-        <input type="search" class="search"
-               placeholder="⌕  Kërko...">
-
-        <div class="admin">
-            <b><?= htmlspecialchars($initial) ?></b>
-            <?= htmlspecialchars($username) ?>
-            ⌄
+        <div class="nav-links">
+            <a href="index.php">Home</a>
+            <a href="rrethnesh.php">Rreth Nesh</a>
+            <a href="karakteristikat.php" class="active">Karakteristikat</a>
+            <a href="cmimet.php">Çmimet</a>
+            <a href="login.php" class="login-btn">Log In 👤</a>
         </div>
 
-    </header>
+    </nav>
 
-    <!-- HEADING -->
-    <section class="heading">
-
-        <h1>Karakteristikat</h1>
-
-        <p>
-            Zbulo funksionet dhe mundësitë që ofron Inventari.io
-            për menaxhimin më efikas të biznesit tuaj.
-        </p>
-
-    </section>
 
     <!-- HERO -->
     <section class="hero">
 
-        <h2>Gjithçka që të duhet, në një vend!</h2>
+        <h1>
+            Karak<span>teristikat</span>
+        </h1>
 
-        <p>
-            Inventari.io ofron mjete moderne për organizimin
-            e produkteve, përcjelljen e porosive, menaxhimin
-            e klientëve dhe analizimin e rezultateve të biznesit.
-            Menaxho aktivitetet e tua në mënyrë të thjeshtë
-            dhe të organizuar.
-        </p>
-
-    </section>
-
-    <!-- FEATURE CARDS -->
-    <h2 class="section-title">
-        Funksionet kryesore të platformës
-    </h2>
-
-    <section class="features-grid">
-
-        <div class="feature-card">
-            <div class="feature-icon">📦</div>
-            <h3>Menaxhimi i produkteve</h3>
-            <p>
-                Shto, ndrysho, fshi dhe organizo produktet.
-                Kontrollo sasinë dhe informacionet e secilit produkt.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">🛒</div>
-            <h3>Menaxhimi i porosive</h3>
-            <p>
-                Regjistro dhe përcjell porositë e klientëve.
-                Kontrollo statusin e tyre nga pranimi deri në përfundim.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">👥</div>
-            <h3>Menaxhimi i klientëve</h3>
-            <p>
-                Ruaj informacionet e klientëve dhe organizo
-                të dhënat e tyre në një vend të vetëm.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">📊</div>
-            <h3>Raporte dhe statistika</h3>
-            <p>
-                Analizo të dhënat e biznesit përmes raporteve
-                dhe statistikave të organizuara.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">🔔</div>
-            <h3>Njoftimet</h3>
-            <p>
-                Merr njoftime për aktivitetet dhe ndryshimet
-                e rëndësishme në sistem.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">🔐</div>
-            <h3>Siguria e llogarisë</h3>
-            <p>
-                Qasje përmes llogarisë personale dhe
-                mbrojtje të të dhënave të përdoruesit.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">🔎</div>
-            <h3>Kërkimi dhe filtrimi</h3>
-            <p>
-                Gjej shpejt produktet, porositë dhe klientët
-                përmes funksioneve të kërkimit dhe filtrimit.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">⚙️</div>
-            <h3>Cilësimet personale</h3>
-            <p>
-                Menaxho informacionet e llogarisë dhe
-                preferencat e tua në platformë.
-            </p>
-        </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">💻</div>
-            <h3>Qasje nga pajisje të ndryshme</h3>
-            <p>
-                Përdor platformën nga kompjuteri, tableti
-                ose telefoni me një pamje responsive.
-            </p>
+        <div class="breadcrumb">
+            <a href="index.php">⌂</a>
+            <span>/</span>
+            Karakteristikat
         </div>
 
     </section>
 
-    <!-- BENEFITS -->
-    <section class="benefits">
 
-        <h2>Përparësitë e Inventari.io</h2>
+    <!-- FEATURES -->
+    <section class="features">
 
-        <div class="benefit-list">
+        <h2>Pse të zgjidhni Inventari.io?</h2>
 
-            <div class="benefit">
-                <span class="check">✓</span>
-                <div>
-                    <h3>Kursim kohe</h3>
-                    <p>Menaxho aktivitetet pa procedura të panevojshme.</p>
-                </div>
+        <div class="underline"></div>
+
+        <div class="feature-container">
+
+            <div class="feature-card">
+                <div class="feature-icon">📦</div>
+
+                <h3>Menaxhim i lehtë</h3>
+
+                <p>
+                    Organizoni inventarin
+                    me lehtësi.
+                </p>
             </div>
 
-            <div class="benefit">
-                <span class="check">✓</span>
-                <div>
-                    <h3>Organizim më i mirë</h3>
-                    <p>Mbaji të gjitha të dhënat në një platformë.</p>
-                </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+
+                <h3>Raporte të avancuara</h3>
+
+                <p>
+                    Analiza të detajuara
+                    për biznesin tuaj.
+                </p>
             </div>
 
-            <div class="benefit">
-                <span class="check">✓</span>
-                <div>
-                    <h3>Përdorim i thjeshtë</h3>
-                    <p>Ndërfaqe e kuptueshme dhe e lehtë për përdorim.</p>
-                </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+
+                <h3>Siguri maksimale</h3>
+
+                <p>
+                    Të dhënat tuaja janë
+                    gjithmonë të sigurta.
+                </p>
             </div>
 
-            <div class="benefit">
-                <span class="check">✓</span>
-                <div>
-                    <h3>Kontroll më i mirë</h3>
-                    <p>Përcill produktet dhe porositë në mënyrë të organizuar.</p>
-                </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">☁️</div>
+
+                <h3>Qasje kudo</h3>
+
+                <p>
+                    Menaxhoni nga kudo,
+                    në çdo pajisje.
+                </p>
             </div>
 
         </div>
 
     </section>
 
-    <!-- CONTACT -->
-    <section class="bottom">
 
-        <h2>Ke nevojë për më shumë informacione?</h2>
-
-        <p>
-            Kontakto ekipin tonë për pyetje dhe informacione
-            rreth platformës Inventari.io.
-        </p>
-
-        <a href="contact.php" class="contact-btn">
-            Na kontakto →
-        </a>
-
-    </section>
-
-</main>
+    <!-- FOOTER -->
+    <footer>
+        © <?php echo date("Y"); ?> Inventari.io.
+        Të gjitha të drejtat e rezervuara.
+    </footer>
 
 </body>
 </html>
