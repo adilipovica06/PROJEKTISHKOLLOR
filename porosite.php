@@ -1,5 +1,12 @@
 
 <?php
+session_start();
+
+if (!isset($_SESSION["user_id"])) {
+    header("Location: login.php");
+    exit();
+}
+
 $porosite = [
     ["id" => "#1001", "klienti" => "Arti Krasniqi", "produkti" => "3 produkte", "data" => "18.10.2025", "shuma" => "€59.98", "statusi" => "Në pritje"],
     ["id" => "#1002", "klienti" => "Blerita Dervishi", "produkti" => "2 produkte", "data" => "17.10.2025", "shuma" => "€120.50", "statusi" => "Në proces"],
@@ -41,13 +48,19 @@ $filtruar = array_filter($porosite, function ($p) use ($kerko, $statusi) {
         <a href="cilsimet">⚙ <span>Cilësimet</span></a>
     </nav>
 
-    <a href="#" class="logout">⇥ Dil nga llogaria</a>
+    <a href="logout.php" class="logout">⇥ Dil nga llogaria</a>
 </aside>
 
 <main class="main">
     <header class="topbar">
         <input type="search" placeholder="⌕  Kërko porosi, klient, produkt...">
-        <div class="admin">♧　 <b>A</b> Admin　⌄</div>
+
+        <div class="admin">
+            ♧
+            <b><?= strtoupper(substr($_SESSION["username"] ?? "U", 0, 1)) ?></b>
+            <?= htmlspecialchars($_SESSION["username"] ?? "Përdoruesi") ?>
+            ⌄
+        </div>
     </header>
 
     <section class="heading">
@@ -149,9 +162,12 @@ $filtruar = array_filter($porosite, function ($p) use ($kerko, $statusi) {
                                 <?= htmlspecialchars($p["statusi"]) ?>
                             </span>
                         </td>
-                        <td><button class="view" onclick="alert('Porosia <?= $p['id'] ?>')">◉ Shiko</button></td>
+                        <td>
+                            <button class="view" onclick="alert('Porosia <?= $p['id'] ?>')">◉ Shiko</button>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
+
                 <?php if (empty($filtruar)): ?>
                     <tr><td colspan="7" class="empty">Nuk u gjet asnjë porosi.</td></tr>
                 <?php endif; ?>
@@ -161,7 +177,11 @@ $filtruar = array_filter($porosite, function ($p) use ($kerko, $statusi) {
 
         <footer class="table-footer">
             <span>Duke shfaqur <?= count($filtruar) ?> nga <?= count($porosite) ?> porosi</span>
-            <div><button disabled>‹</button> <button class="page">1</button> <button disabled>›</button></div>
+            <div>
+                <button disabled>‹</button>
+                <button class="page">1</button>
+                <button disabled>›</button>
+            </div>
         </footer>
     </section>
 </main>
