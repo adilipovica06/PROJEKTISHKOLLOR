@@ -243,7 +243,7 @@ session_start();
         </a>
 
         <div class="nav-links">
-            <a href="index.php">Home</a>
+            <a href="home.html">Home</a>
             <a href="rrethnesh.php">Rreth Nesh</a>
             <a href="karakteristikat.php" class="active">Karakteristikat</a>
             <a href="cmimet.php">Çmimet</a>
@@ -261,7 +261,7 @@ session_start();
         </h1>
 
         <div class="breadcrumb">
-            <a href="index.php">⌂</a>
+            <a href="home.html">⌂</a>
             <span>/</span>
             Karakteristikat
         </div>

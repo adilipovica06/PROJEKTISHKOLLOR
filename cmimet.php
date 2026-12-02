@@ -320,7 +320,7 @@ session_start();
 
         <div class="nav-links">
 
-            <a href="index.php">Home</a>
+            <a href="home.html">Home</a>
 
             <a href="rrethnesh.php">Rreth Nesh</a>
 
@@ -345,7 +345,7 @@ session_start();
         </h1>
 
         <div class="breadcrumb">
-            <a href="index.php">⌂</a>
+            <a href="home.html">⌂</a>
             <span>/</span>
             Çmimet
         </div>

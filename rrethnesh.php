@@ -272,7 +272,7 @@ session_start();
         </a>
 
         <div class="nav-links">
-            <a href="index.php">Home</a>
+            <a href="home.html">Home</a>
 
             <a href="rrethnesh.php" class="active">
                 Rreth Nesh
