@@ -69,3 +69,37 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+
+-- --------------------------------------------------------
+-- Tabela: porosite
+-- --------------------------------------------------------
+
+CREATE TABLE `porosite` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `order_number` varchar(20) NOT NULL,
+  `klienti` varchar(150) NOT NULL,
+  `produkti` varchar(100) NOT NULL,
+  `data_porosi` date NOT NULL,
+  `shuma` decimal(10,2) NOT NULL,
+  `statusi` enum('Në pritje','Në proces','E përfunduar') NOT NULL DEFAULT 'Në pritje',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `order_number` (`order_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Të dhënat fillestare të porosive
+-- --------------------------------------------------------
+
+INSERT INTO `porosite`
+(`order_number`, `klienti`, `produkti`, `data_porosi`, `shuma`, `statusi`)
+VALUES
+('#1001', 'Arti Krasniqi', '3 produkte', '2025-10-18', 59.98, 'Në pritje'),
+('#1002', 'Blerita Dervishi', '2 produkte', '2025-10-17', 120.50, 'Në proces'),
+('#1003', 'Kastrit Rexhepi', '1 produkt', '2025-10-16', 89.99, 'E përfunduar'),
+('#1004', 'Erona Berisha', '4 produkte', '2025-10-15', 245.20, 'Në pritje'),
+('#1005', 'Denton Lushi', '2 produkte', '2025-10-14', 76.45, 'Në proces'),
+('#1006', 'Aime Shala', '3 produkte', '2025-10-13', 132.20, 'E përfunduar'),
+('#1007', 'Flam Gashi', '2 produkte', '2025-10-12', 49.99, 'E përfunduar');
