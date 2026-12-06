@@ -103,3 +103,26 @@ VALUES
 ('#1005', 'Denton Lushi', '2 produkte', '2025-10-14', 76.45, 'Në proces'),
 ('#1006', 'Aime Shala', '3 produkte', '2025-10-13', 132.20, 'E përfunduar'),
 ('#1007', 'Flam Gashi', '2 produkte', '2025-10-12', 49.99, 'E përfunduar');
+
+
+CREATE TABLE IF NOT EXISTS klientet (
+    id INT(11) NOT NULL AUTO_INCREMENT,
+    emri VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    telefoni VARCHAR(30) NOT NULL,
+    adresa VARCHAR(100) NOT NULL,
+    data_regjistrimit DATE NOT NULL,
+    statusi ENUM('Aktiv', 'Joaktiv') NOT NULL DEFAULT 'Aktiv',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO klientet
+(emri, email, telefoni, adresa, data_regjistrimit, statusi)
+VALUES
+('Arti Krasniqi', 'arti@gmail.com', '+383 44 123 456', 'Gjilan', '2026-10-18', 'Aktiv'),
+('Erion Gashi', 'erion@gmail.com', '+383 49 234 567', 'Prishtinë', '2026-10-20', 'Aktiv'),
+('Dion Berisha', 'dion@gmail.com', '+383 45 345 678', 'Ferizaj', '2026-10-22', 'Joaktiv'),
+('Leon Hoxha', 'leon@gmail.com', '+383 43 456 789', 'Gjilan', '2026-10-25', 'Aktiv'),
+('Arben Shala', 'arben@gmail.com', '+383 48 567 890', 'Prizren', '2026-10-28', 'Aktiv');
