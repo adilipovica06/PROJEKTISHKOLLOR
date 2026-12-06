@@ -2,6 +2,11 @@
 <?php
 session_start();
 
+if (!isset($_SESSION["user_id"])) {
+    header("Location: login.php");
+    exit();
+}
+
 if (!isset($_SESSION['settings'])) {
     $_SESSION['settings'] = [
         'business_name' => 'Inventari',
@@ -16,10 +21,15 @@ if (!isset($_SESSION['settings'])) {
     ];
 }
 
+$message = "";
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     $action = $_POST['action'] ?? 'save';
 
+    // RUAJTJA E CILETIMEVE
     if ($action === 'save') {
+
         $_SESSION['settings']['business_name'] =
             trim($_POST['business_name'] ?? 'Inventari');
 
@@ -53,24 +63,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message = 'Cilësimet u ruajtën me sukses!';
     }
 
+    // IMPORTIMI I JSON
     if ($action === 'import' && isset($_FILES['file'])) {
+
         if ($_FILES['file']['error'] === UPLOAD_ERR_OK) {
+
             $data = json_decode(
                 file_get_contents($_FILES['file']['tmp_name']),
                 true
             );
 
             if (is_array($data)) {
-                foreach ($_SESSION['settings'] as $key => $value) {
+
+                $allowed = [
+                    'business_name',
+                    'email',
+                    'phone',
+                    'address',
+                    'currency',
+                    'theme',
+                    'notifications',
+                    'low_stock',
+                    'backup'
+                ];
+
+                foreach ($allowed as $key) {
                     if (array_key_exists($key, $data)) {
                         $_SESSION['settings'][$key] = $data[$key];
                     }
                 }
 
-                $message = 'Cilësimet u importuan!';
+                // Kontrolli i vlerave te importuara
+                if (!in_array($_SESSION['settings']['currency'], ['EUR', 'USD', 'CHF'])) {
+                    $_SESSION['settings']['currency'] = 'EUR';
+                }
+
+                if (!in_array($_SESSION['settings']['theme'], ['light', 'dark'])) {
+                    $_SESSION['settings']['theme'] = 'light';
+                }
+
+                if (!in_array($_SESSION['settings']['notifications'], ['all', 'important', 'off'])) {
+                    $_SESSION['settings']['notifications'] = 'all';
+                }
+
+                $_SESSION['settings']['low_stock'] =
+                    max(0, min(10000, (int)$_SESSION['settings']['low_stock']));
+
+                $_SESSION['settings']['backup'] =
+                    (bool)$_SESSION['settings']['backup'];
+
+                $message = 'Cilësimet u importuan me sukses!';
+
             } else {
                 $message = 'Skedari nuk është JSON i vlefshëm.';
             }
+
+        } else {
+            $message = 'Gabim gjatë ngarkimit të skedarit.';
         }
     }
 }
@@ -80,6 +129,10 @@ $s = $_SESSION['settings'];
 function h($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
+
+$currentUser = $_SESSION['fullname']
+    ?? $_SESSION['username']
+    ?? 'Përdoruesi';
 ?>
 
 <!DOCTYPE html>
@@ -324,17 +377,26 @@ button:hover, .button:hover {
 <body class="<?= $s['theme'] === 'dark' ? 'dark' : '' ?>">
 
 <aside class="sidebar">
+
     <div class="logo">⬡ Inventari</div>
+
     <a href="dashboard.php">⌂ Dashboard</a>
     <a href="invertari.html">◇ Produktet</a>
-    <a href="index.php#notifications">♧ Njoftimet</a>
+    <a href="porosite.php">🛒 Porositë</a>
+    <a href="klientet.php">♧ Klientët</a>
+    <a href="raportet.php">▤ Raportet</a>
+    <a href="#notifications">♧ Njoftimet</a>
     <a href="#profile">♙ Profili im</a>
     <a href="#business">▤ Të dhënat e biznesit</a>
     <a href="#backup">☁ Backup & Import</a>
-    <a href="clisimet.php" class="active">⚙ Cilësimet</a>
+    <a href="cilsimet.php" class="active">⚙ Cilësimet</a>
+
+    <a href="logout.php">⇥ Dil nga llogaria</a>
+
 </aside>
 
 <main>
+
 <header>
     <h1>⚙ Cilësimet</h1>
     <p>Menaxho dhe personalizo webfaqen tënde Inventari.</p>
@@ -344,154 +406,270 @@ button:hover, .button:hover {
     <div class="message"><?= h($message) ?></div>
 <?php endif; ?>
 
-<form method="POST">
+<form method="POST" enctype="multipart/form-data">
+
 <input type="hidden" name="action" value="save">
 
+<!-- PROFILI IM -->
+
 <section class="card" id="profile">
+
     <h2>♙ Profili im</h2>
 
     <div>
-        <span class="avatar">EL</span>
-        <strong>Elisa</strong>
-        <p>Administratore e inventarit</p>
+        <span class="avatar">
+            <?= h(strtoupper(substr($currentUser, 0, 1))) ?>
+        </span>
+
+        <strong><?= h($currentUser) ?></strong>
+
+        <p>Administratori i inventarit</p>
     </div>
 
-    <p>Email: <?= h($s['email']) ?></p>
+    <p>Email: <?= h($_SESSION['email'] ?? $s['email']) ?></p>
     <p>Roli: Administrator</p>
+
 </section>
 
+<!-- NJOFTIMET -->
+
 <section class="card" id="notifications">
+
     <h2>♧ Njoftimet</h2>
 
     <div class="field">
+
         <label>Preferencat e njoftimeve</label>
+
         <select name="notifications">
+
             <option value="all" <?= $s['notifications']==='all'?'selected':'' ?>>
                 Të gjitha njoftimet
             </option>
+
             <option value="important" <?= $s['notifications']==='important'?'selected':'' ?>>
                 Vetëm të rëndësishmet
             </option>
+
             <option value="off" <?= $s['notifications']==='off'?'selected':'' ?>>
                 Të çaktivizuara
             </option>
+
         </select>
+
     </div>
 
     <label class="check-label">
         <input type="checkbox" checked disabled>
         Njoftimet për stok të ulët
     </label>
+
 </section>
 
+<!-- PAMJA -->
+
 <section class="card" id="appearance">
+
     <h2>◐ Pamja</h2>
 
     <div class="field">
+
         <label>Tema e webfaqes</label>
+
         <select name="theme">
+
             <option value="light" <?= $s['theme']==='light'?'selected':'' ?>>
                 Light — e bardhë dhe blu
             </option>
+
             <option value="dark" <?= $s['theme']==='dark'?'selected':'' ?>>
                 Dark — navy blue dhe blu
             </option>
+
         </select>
+
     </div>
 
     <div class="palette">
+
         <span class="swatch" style="background:#050B1F"></span>
         <span class="swatch" style="background:#0A2A66"></span>
         <span class="swatch" style="background:#2563EB"></span>
         <span class="swatch" style="background:#3B82F6"></span>
         <span class="swatch" style="background:#FFFFFF;border:1px solid #ddd"></span>
+
         <span>Paleta Navy Blue · Blue · White</span>
+
     </div>
+
 </section>
 
+<!-- TE DHENAT E BIZNESIT -->
+
 <section class="card" id="business">
+
     <h2>▤ Të dhënat e biznesit</h2>
 
     <div class="grid">
+
         <div class="field">
+
             <label>Emri i biznesit</label>
-            <input name="business_name" required maxlength="100"
+
+            <input name="business_name"
+                   required maxlength="100"
                    value="<?= h($s['business_name']) ?>">
+
         </div>
 
         <div class="field">
+
             <label>Email</label>
+
             <input type="email" name="email"
                    value="<?= h($s['email']) ?>">
+
         </div>
 
         <div class="field">
+
             <label>Numri i telefonit</label>
-            <input name="phone" value="<?= h($s['phone']) ?>">
+
+            <input name="phone"
+                   value="<?= h($s['phone']) ?>">
+
         </div>
 
         <div class="field">
+
             <label>Monedha</label>
+
             <select name="currency">
-                <option value="EUR" <?= $s['currency']==='EUR'?'selected':'' ?>>Euro (€)</option>
-                <option value="USD" <?= $s['currency']==='USD'?'selected':'' ?>>Dollar ($)</option>
-                <option value="CHF" <?= $s['currency']==='CHF'?'selected':'' ?>>Frang zviceran (CHF)</option>
+
+                <option value="EUR" <?= $s['currency']==='EUR'?'selected':'' ?>>
+                    Euro (€)
+                </option>
+
+                <option value="USD" <?= $s['currency']==='USD'?'selected':'' ?>>
+                    Dollar ($)
+                </option>
+
+                <option value="CHF" <?= $s['currency']==='CHF'?'selected':'' ?>>
+                    Frang zviceran (CHF)
+                </option>
+
             </select>
+
         </div>
 
         <div class="field" style="grid-column:1/-1">
+
             <label>Adresa e biznesit</label>
+
             <textarea name="address" rows="3"><?= h($s['address']) ?></textarea>
+
         </div>
+
     </div>
+
 </section>
 
+<!-- STOKU DHE SIGURIA -->
+
 <section class="card" id="security">
+
     <h2>♢ Stoku dhe siguria</h2>
 
     <div class="field">
+
         <label>Pragu i stokut të ulët</label>
-        <input type="number" name="low_stock" min="0" max="10000"
+
+        <input type="number"
+               name="low_stock"
+               min="0"
+               max="10000"
                value="<?= h($s['low_stock']) ?>">
-        <small>Shfaq paralajmërim kur stoku arrin këtë numër ose më pak.</small>
+
+        <small>
+            Shfaq paralajmërim kur stoku arrin këtë numër ose më pak.
+        </small>
+
     </div>
 
     <label class="check-label">
-        <input type="checkbox" name="backup" <?= $s['backup']?'checked':'' ?>>
+
+        <input type="checkbox"
+               name="backup"
+               <?= $s['backup'] ? 'checked' : '' ?>>
+
         Aktivizo kujtesën për backup
+
     </label>
 
     <p>🔒 Për siguri të plotë, përdor hyrje me fjalëkalim dhe databazë.</p>
+
 </section>
 
+<!-- BACKUP DHE IMPORT -->
+
 <section class="card" id="backup">
+
     <h2>☁ Backup & Import</h2>
-    <p>Shkarko një kopje rezervë të cilësimeve ose importo një skedar JSON.</p>
+
+    <p>
+        Shkarko një kopje rezervë të cilësimeve ose importo një skedar JSON.
+    </p>
 
     <div class="actions">
-        <a class="button" href="backup.php">Shkarko backup</a>
+
+        <a class="button" href="backup.php">
+            Shkarko backup
+        </a>
+
     </div>
 
     <div class="field" style="margin-top:20px">
+
         <label>Importo cilësimet (JSON)</label>
-        <input type="file" id="importFile" accept=".json,application/json">
+
+        <input type="file"
+               id="importFile"
+               name="file"
+               accept=".json,application/json">
+
     </div>
 
-    <button type="button" class="secondary" onclick="importSettings()">
+    <button type="button"
+            class="secondary"
+            onclick="importSettings()">
+
         Importo cilësimet
+
     </button>
+
 </section>
 
+<!-- BUTONAT -->
+
 <div class="actions" style="margin-bottom:30px">
-    <button type="submit">Ruaj cilësimet</button>
-    <a class="button secondary" href="index.php">Kthehu te paneli</a>
+
+    <button type="submit">
+        Ruaj cilësimet
+    </button>
+
+    <a class="button secondary" href="dashboard.php">
+        Kthehu te paneli
+    </a>
+
 </div>
 
 </form>
+
 </main>
 
 <script>
-async function importSettings() {
+function importSettings() {
+
     const file = document.getElementById('importFile').files[0];
 
     if (!file) {
@@ -499,35 +677,13 @@ async function importSettings() {
         return;
     }
 
-    try {
-        const data = JSON.parse(await file.text());
+    const form = document.querySelector('main form');
 
-        
-        const allowed = [
-            'business_name', 'email', 'phone', 'address',
-            'currency', 'theme', 'notifications', 'low_stock', 'backup'
-        ];
+    const action = form.querySelector('[name="action"]');
 
-        for (const key of allowed) {
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-                const field = document.querySelector(
-                    '[name="' + key + '"]'
-                );
+    action.value = 'import';
 
-                if (field) {
-                    if (field.type === 'checkbox') {
-                        field.checked = Boolean(data[key]);
-                    } else {
-                        field.value = data[key];
-                    }
-                }
-            }
-        }
-
-        alert('Të dhënat u ngarkuan në formular. Kliko "Ruaj cilësimet".');
-    } catch (error) {
-        alert('Skedari nuk është JSON i vlefshëm.');
-    }
+    form.submit();
 }
 </script>
 
