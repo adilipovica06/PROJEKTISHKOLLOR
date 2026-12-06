@@ -7,18 +7,25 @@ if (!isset($_SESSION["user_id"])) {
     exit();
 }
 
-$porosite = [
-    ["id" => "#1001", "klienti" => "Arti Krasniqi", "produkti" => "3 produkte", "data" => "18.10.2025", "shuma" => "€59.98", "statusi" => "Në pritje"],
-    ["id" => "#1002", "klienti" => "Blerita Dervishi", "produkti" => "2 produkte", "data" => "17.10.2025", "shuma" => "€120.50", "statusi" => "Në proces"],
-    ["id" => "#1003", "klienti" => "Kastrit Rexhepi", "produkti" => "1 produkt", "data" => "16.10.2025", "shuma" => "€89.99", "statusi" => "E përfunduar"],
-    ["id" => "#1004", "klienti" => "Erona Berisha", "produkti" => "4 produkte", "data" => "15.10.2025", "shuma" => "€245.20", "statusi" => "Në pritje"],
-    ["id" => "#1005", "klienti" => "Denton Lushi", "produkti" => "2 produkte", "data" => "14.10.2025", "shuma" => "€76.45", "statusi" => "Në proces"],
-    ["id" => "#1006", "klienti" => "Aime Shala", "produkti" => "3 produkte", "data" => "13.10.2025", "shuma" => "€132.20", "statusi" => "E përfunduar"],
-    ["id" => "#1007", "klienti" => "Flam Gashi", "produkti" => "2 produkte", "data" => "12.10.2025", "shuma" => "€49.99", "statusi" => "E përfunduar"]
-];
+require_once "Database.php";
+
+$stmt = $pdo->query("
+    SELECT
+        order_number AS id,
+        klienti,
+        produkti,
+        DATE_FORMAT(data_porosi, '%d.%m.%Y') AS data,
+        CONCAT('€', FORMAT(shuma, 2)) AS shuma,
+        statusi
+    FROM porosite
+    ORDER BY id DESC
+");
+
+$porosite = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $kerko = $_GET["kerko"] ?? "";
 $statusi = $_GET["statusi"] ?? "";
+
 $filtruar = array_filter($porosite, function ($p) use ($kerko, $statusi) {
     return (stripos($p["klienti"], $kerko) !== false ||
             stripos($p["id"], $kerko) !== false) &&
@@ -163,7 +170,7 @@ $filtruar = array_filter($porosite, function ($p) use ($kerko, $statusi) {
                             </span>
                         </td>
                         <td>
-                            <button class="view" onclick="alert('Porosia <?= $p['id'] ?>')">◉ Shiko</button>
+                            <button class="view" onclick="alert('Porosia <?= htmlspecialchars($p['id'], ENT_QUOTES) ?>')">◉ Shiko</button>
                         </td>
                     </tr>
                 <?php endforeach; ?>
