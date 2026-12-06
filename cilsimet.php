@@ -326,12 +326,12 @@ button:hover, .button:hover {
 <aside class="sidebar">
     <div class="logo">⬡ Inventari</div>
     <a href="dashboard.php">⌂ Dashboard</a>
-    <a href="index.php#products">◇ Produktet</a>
+    <a href="invertari.html">◇ Produktet</a>
     <a href="index.php#notifications">♧ Njoftimet</a>
     <a href="#profile">♙ Profili im</a>
     <a href="#business">▤ Të dhënat e biznesit</a>
     <a href="#backup">☁ Backup & Import</a>
-    <a href="#security" class="active">⚙ Cilësimet</a>
+    <a href="clisimet.php" class="active">⚙ Cilësimet</a>
 </aside>
 
 <main>

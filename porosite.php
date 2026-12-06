@@ -95,7 +95,7 @@ $filtruar = array_filter($porosite, function ($p) use ($kerko, $statusi) {
         <a href="dashboard.php">▦ <span>Dashboard</span></a>
         <a href="invertari.html">⬡ <span>Produktet</span></a>
         <a href="porosite.php" class="active">🛒 <span>Porositë</span></a>
-        <a href="#">♧ <span>Klientët</span></a>
+        <a href="klientet">♧ <span>Klientët</span></a>
         <a href="#">▤ <span>Raportet</span></a>
         <a href="cilsimet.php">⚙ <span>Cilësimet</span></a>
     </nav>

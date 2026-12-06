@@ -144,6 +144,7 @@ $formaHapur = $editKlient !== null;
         <a href="porosite.php">🛒 <span>Porositë</span></a>
         <a href="klientet.php" class="active">♧ <span>Klientët</span></a>
         <a href="raportet.php">▤ <span>Raportet</span></a>
+        <a href="cilësimet.php">⚙ <span>Cilësimet</span></a>
     </nav>
 
     <a href="logout.php" class="logout">⇥ Dil nga llogaria</a>

@@ -183,7 +183,7 @@ function statusClass(string $status): string {
                 Porositë
             </a>
 
-            <a class="nav-link" href="customers.php">
+            <a class="nav-link" href="klientet.php">
                 <i data-lucide="users"></i>
                 Klientët
             </a>
