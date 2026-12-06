@@ -286,6 +286,9 @@ session_start();
                 Çmimet
             </a>
 
+            <a href="kontakti.php">
+                Kontakti
+            </a>
             <a href="login.php" class="login-btn">
                 LogIn ♟
             </a>

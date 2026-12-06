@@ -247,6 +247,7 @@ session_start();
             <a href="rrethnesh.php">Rreth Nesh</a>
             <a href="karakteristikat.php" class="active">Karakteristikat</a>
             <a href="cmimet.php">Çmimet</a>
+            <a href="kontakti.php">Kontakti</a>
             <a href="login.php" class="login-btn">Log In 👤</a>
         </div>
 

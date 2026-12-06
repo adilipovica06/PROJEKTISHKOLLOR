@@ -365,6 +365,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <a href="cmimet.php">Çmimet</a>
 
+            <a href="kontact.php" class="active"></a>
+
             <a href="login.php" class="login-btn">
                 Log In 👤
             </a>
