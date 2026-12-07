@@ -180,6 +180,9 @@ function h($v) {
         <a href="raportet.php" class="active">
             ▤ <span>Raportet</span>
         </a>
+
+        <a href="cilësimet.php">
+            ⚙ <span>Cilësimet</span>
     </nav>
 
     <a href="logout.php" class="logout">

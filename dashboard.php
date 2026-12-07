@@ -188,7 +188,7 @@ function statusClass(string $status): string {
                 Klientët
             </a>
 
-            <a class="nav-link" href="reports.php">
+            <a class="nav-link" href="raportet.php">
                 <i data-lucide="chart-no-axes-column"></i>
                 Raportet
             </a>
