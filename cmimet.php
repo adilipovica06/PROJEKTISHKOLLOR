@@ -388,7 +388,7 @@ session_start();
                     </li>
                 </ul>
 
-                <a href="contact.php?plani=Basic" class="plan-btn">
+                <a href="checkout.php?plan=Basic" class="plan-btn">
                     Zgjidh Planin
                 </a>
 
@@ -425,7 +425,7 @@ session_start();
                     </li>
                 </ul>
 
-                <a href="contact.php?plani=Pro" class="plan-btn">
+                <a href="checkout.php?plan=Pro" class="plan-btn">
                     Zgjidh Planin
                 </a>
 
@@ -458,8 +458,8 @@ session_start();
                     </li>
                 </ul>
 
-                <a href="contact.php?plani=Enterprise" class="plan-btn">
-                    Kontakto
+                <a href="checkout.php?plan=Enterprise" class="plan-btn">
+                    Zgjidh Planin
                 </a>
 
             </div>
