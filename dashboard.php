@@ -1,138 +1,116 @@
 
 <?php
 session_start();
-require_once __DIR__ . "/Database.php";
 
-// Kontrollo nëse përdoruesi është kyçur
 if (!isset($_SESSION["user_id"])) {
     header("Location: login.php");
-    exit;
+    exit();
 }
 
-// Kontrollo nëse tabela ekziston
-function tableExists(PDO $pdo, string $table): bool {
-    $stmt = $pdo->prepare("SHOW TABLES LIKE ?");
-    $stmt->execute([$table]);
-    return (bool) $stmt->fetchColumn();
+require_once "Database.php";
+
+function h($v) {
+    return htmlspecialchars((string)$v, ENT_QUOTES, "UTF-8");
 }
 
-// Merr numrin e rreshtave nga tabela
-function safeCount(PDO $pdo, string $table): int {
-    if (!tableExists($pdo, $table)) {
-        return 0;
+// PERDORUESI AKTUAL
+$emriUser = $_SESSION["fullname"]
+    ?? $_SESSION["username"]
+    ?? "Përdoruesi";
+
+// STATISTIKAT
+$stmt = $pdo->query("
+    SELECT
+        COUNT(*) AS total_porosi,
+        COUNT(DISTINCT klienti) AS total_kliente,
+        COALESCE(SUM(shuma), 0) AS te_ardhura,
+        SUM(CASE WHEN statusi = 'Në pritje' THEN 1 ELSE 0 END) AS ne_pritje,
+        SUM(CASE WHEN statusi = 'Në proces' THEN 1 ELSE 0 END) AS ne_proces,
+        SUM(CASE WHEN statusi = 'E përfunduar' THEN 1 ELSE 0 END) AS perfunduar
+    FROM porosite
+");
+
+$stats = $stmt->fetch(PDO::FETCH_ASSOC);
+
+$totalPorosi = (int)$stats["total_porosi"];
+$totalKliente = (int)$stats["total_kliente"];
+$teArdhura = (float)$stats["te_ardhura"];
+$nePritje = (int)$stats["ne_pritje"];
+$neProces = (int)$stats["ne_proces"];
+$perfunduar = (int)$stats["perfunduar"];
+
+// SHITJET MUJORE - 6 MUAJT E FUNDIT
+$stmt = $pdo->query("
+    SELECT
+        DATE_FORMAT(data_porosi, '%Y-%m') AS muaji,
+        SUM(shuma) AS shitjet
+    FROM porosite
+    WHERE data_porosi >= DATE_FORMAT(
+        DATE_SUB(CURDATE(), INTERVAL 5 MONTH),
+        '%Y-%m-01'
+    )
+    GROUP BY DATE_FORMAT(data_porosi, '%Y-%m')
+    ORDER BY muaji ASC
+");
+
+$shitjetDB = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+
+$muajtEmrat = [
+    "01" => "Jan",
+    "02" => "Shk",
+    "03" => "Pri",
+    "04" => "Maj",
+    "05" => "Qer",
+    "06" => "Qer",
+    "07" => "Kor",
+    "08" => "Gsh",
+    "09" => "Sht",
+    "10" => "Tet",
+    "11" => "Nën",
+    "12" => "Dhj"
+];
+
+$muajt = [];
+
+$fillimi = new DateTime("first day of -5 months");
+$maxShitje = 1;
+
+for ($i = 0; $i < 6; $i++) {
+    $data = clone $fillimi;
+    $data->modify("+$i months");
+
+    $key = $data->format("Y-m");
+    $shuma = (float)($shitjetDB[$key] ?? 0);
+
+    $muajt[] = [
+        "emri" => $muajtEmrat[$data->format("m")],
+        "shuma" => $shuma
+    ];
+
+    if ($shuma > $maxShitje) {
+        $maxShitje = $shuma;
     }
-
-    return (int) $pdo->query(
-        "SELECT COUNT(*) FROM `$table`"
-    )->fetchColumn();
 }
 
-// Formati i çmimeve
-function money($value): string {
-    return "€" . number_format((float)$value, 2);
-}
+// POROSITE E FUNDIT
+$stmt = $pdo->query("
+    SELECT
+        order_number,
+        klienti,
+        produkti,
+        data_porosi,
+        shuma,
+        statusi
+    FROM porosite
+    ORDER BY id DESC
+    LIMIT 5
+");
 
-$totalProducts = 0;
-$totalOrders = 0;
-$totalCustomers = 0;
-$totalRevenue = 0;
+$porositeFundit = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$lowStock = [];
-$recentOrders = [];
-$topProducts = [];
-$dbWarning = null;
+// DATA AKTUALE
+$dataSot = date("d.m.Y");
 
-try {
-    $totalProducts = safeCount($pdo, "products");
-    $totalOrders = safeCount($pdo, "orders");
-    $totalCustomers = safeCount($pdo, "customers");
-
-    // Porositë
-    if (tableExists($pdo, "orders")) {
-        $cols = $pdo->query(
-            "SHOW COLUMNS FROM `orders`"
-        )->fetchAll(PDO::FETCH_COLUMN);
-
-        if (in_array("total", $cols, true)) {
-            $totalRevenue = (float)$pdo->query(
-                "SELECT COALESCE(SUM(total), 0) FROM `orders`"
-            )->fetchColumn();
-        }
-
-        if (
-            in_array("customer_name", $cols, true) &&
-            in_array("created_at", $cols, true) &&
-            in_array("status", $cols, true) &&
-            in_array("total", $cols, true)
-        ) {
-            $recentOrders = $pdo->query(
-                "SELECT id, customer_name, total, status, created_at
-                 FROM `orders`
-                 ORDER BY created_at DESC
-                 LIMIT 5"
-            )->fetchAll(PDO::FETCH_ASSOC);
-        }
-    }
-
-    // Produktet
-    if (tableExists($pdo, "products")) {
-        $cols = $pdo->query(
-            "SHOW COLUMNS FROM `products`"
-        )->fetchAll(PDO::FETCH_COLUMN);
-
-        if (
-            in_array("quantity", $cols, true) &&
-            in_array("name", $cols, true)
-        ) {
-            $lowStock = $pdo->query(
-                "SELECT name, quantity
-                 FROM `products`
-                 WHERE quantity <= 5
-                 ORDER BY quantity ASC
-                 LIMIT 5"
-            )->fetchAll(PDO::FETCH_ASSOC);
-        }
-
-        if (
-            in_array("sold_count", $cols, true) &&
-            in_array("name", $cols, true)
-        ) {
-            $topProducts = $pdo->query(
-                "SELECT name, sold_count
-                 FROM `products`
-                 ORDER BY sold_count DESC
-                 LIMIT 3"
-            )->fetchAll(PDO::FETCH_ASSOC);
-        }
-    }
-
-} catch (PDOException $e) {
-    $dbWarning = "Disa të dhëna nuk mund të lexohen. Kontrollo databazën.";
-}
-
-$username = htmlspecialchars(
-    $_SESSION["username"] ?? "Admin",
-    ENT_QUOTES,
-    "UTF-8"
-);
-
-// Klasat e statusit të porosive
-function statusClass(string $status): string {
-    $s = mb_strtolower($status);
-
-    if (
-        str_contains($s, "përfund") ||
-        str_contains($s, "perfund")
-    ) {
-        return "done";
-    }
-
-    if (str_contains($s, "prit")) {
-        return "waiting";
-    }
-
-    return "processing";
-}
 ?>
 
 <!DOCTYPE html>
@@ -145,521 +123,386 @@ function statusClass(string $status): string {
     <title>Dashboard | Inventari.io</title>
 
     <link rel="stylesheet" href="dashboard.css">
-
-    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
 <body>
 
-<div class="app-shell">
+<!-- SIDEBAR -->
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
+<aside class="sidebar">
 
-        <a class="brand" href="dashboard.php">
-            <span class="brand-mark">
-                <i data-lucide="box"></i>
-            </span>
+    <h2 class="logo">
+        <span>⬡</span> Inventari.io
+    </h2>
 
-            <span>
-                Inventari<span class="brand-blue">.io</span>
-            </span>
-        </a>
+<nav>
+    <a href="dashboard.php" class="active">
+        ⌂ <span>Dashboard</span>
+    </a>
 
-        <nav class="nav-menu">
+    <a href="invertari.html">
+        ⬡ <span>Produktet</span>
+    </a>
 
-            <a class="nav-link active" href="dashboard.php">
-                <i data-lucide="layout-dashboard"></i>
-                Dashboard
-            </a>
+    <a href="porosite.php">
+        🛒 <span>Porositë</span>
+    </a>
 
-            <a class="nav-link" href="invertari.html">
-                <i data-lucide="package"></i>
-                Produktet
-            </a>
+    <a href="klientet.php">
+        ♧ <span>Klientët</span>
+    </a>
 
-            <a class="nav-link" href="porosite.php">
-                <i data-lucide="shopping-cart"></i>
-                Porositë
-            </a>
+    <a href="raportet.php">
+        ▤ <span>Raportet</span>
+    </a>
 
-            <a class="nav-link" href="klientet.php">
-                <i data-lucide="users"></i>
-                Klientët
-            </a>
+    <a href="cilsimet.php">
+        ⚙ <span>Cilësimet</span>
+    </a>
+</nav>
 
-            <a class="nav-link" href="raportet.php">
-                <i data-lucide="chart-no-axes-column"></i>
-                Raportet
-            </a>
+    <a href="logout.php" class="logout">
+        ⇥ Dil nga llogaria
+    </a>
 
-            <a class="nav-link" href="cilsimet.php">
-                <i data-lucide="settings"></i>
-                Cilësimet
-            </a>
+</aside>
 
-        </nav>
 
-        <a class="logout-link" href="logout.php">
-            <i data-lucide="log-out"></i>
-            Dil nga llogaria
-        </a>
+<!-- MAIN -->
 
-    </aside>
+<main class="main">
 
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
+    <!-- TOPBAR -->
 
-        <!-- TOPBAR -->
-        <header class="topbar">
+    <header class="topbar">
 
-            <button class="mobile-menu" id="menuButton">
-                <i data-lucide="menu"></i>
-            </button>
+        <div class="search">
+            <span>⌕</span>
+            <input type="search" placeholder="Kërko...">
+        </div>
 
-            <label class="search-box">
-                <i data-lucide="search"></i>
+        <div class="admin">
 
-                <input
-                    type="search"
-                    id="searchInput"
-                    placeholder="Kërko këtu..."
-                >
-            </label>
+            <b>
+                <?= h(strtoupper(substr($emriUser, 0, 1))) ?>
+            </b>
 
-            <div class="top-actions">
+            <?= h($emriUser) ?>
 
-                <button class="icon-button">
-                    <i data-lucide="bell"></i>
-                    <span class="notification-dot"></span>
-                </button>
+            ⌄
 
-                <div class="admin-chip">
-                    <span class="avatar">
-                        <?= strtoupper(mb_substr($username, 0, 1)) ?>
-                    </span>
+        </div>
 
-                    <span><?= $username ?></span>
-                </div>
+    </header>
 
+
+    <!-- WELCOME -->
+
+    <section class="welcome">
+
+        <div>
+            <h1>Mirë se erdhe, <?= h($emriUser) ?>!</h1>
+
+            <p>
+                Ja një përmbledhje e biznesit tënd për sot.
+            </p>
+        </div>
+
+        <div class="today">
+            📅 <?= h($dataSot) ?>
+        </div>
+
+    </section>
+
+
+    <!-- STATISTIKAT -->
+
+    <section class="stats">
+
+        <div class="stat">
+
+            <div class="stat-icon blue">
+                🛒
             </div>
-
-        </header>
-
-        <!-- WELCOME -->
-        <section class="welcome-banner">
 
             <div>
-                <p class="eyebrow">PANELI KRYESOR</p>
-
-                <h1>
-                    Mirë se erdhe, <?= $username ?>! 👋
-                </h1>
-
-                <p>
-                    Ja një përmbledhje e përgjithshme e biznesit tënd.
-                </p>
+                <p>Gjithsej porosi</p>
+                <h2><?= number_format($totalPorosi) ?></h2>
+                <small>Porositë e regjistruara</small>
             </div>
 
-            <div class="banner-art">
-                <i data-lucide="boxes"></i>
+        </div>
+
+
+        <div class="stat">
+
+            <div class="stat-icon purple">
+                ♧
             </div>
 
-        </section>
-
-        <?php if ($dbWarning): ?>
-            <div class="notice">
-                <?= htmlspecialchars($dbWarning) ?>
+            <div>
+                <p>Klientë gjithsej</p>
+                <h2><?= number_format($totalKliente) ?></h2>
+                <small>Klientë unikë</small>
             </div>
-        <?php endif; ?>
 
-        <!-- STATISTIKAT -->
-        <section class="stats-grid">
+        </div>
 
-            <article class="stat-card">
 
-                <div class="stat-icon blue">
-                    <i data-lucide="package"></i>
-                </div>
+        <div class="stat">
 
-                <div>
-                    <p>Gjithsej produktet</p>
-                    <strong><?= number_format($totalProducts) ?></strong>
-                    <small>Produkte në inventar</small>
-                </div>
+            <div class="stat-icon green">
+                €
+            </div>
 
-            </article>
+            <div>
+                <p>Të ardhura totale</p>
+                <h2>€<?= number_format($teArdhura, 2) ?></h2>
+                <small>Shuma e të gjitha porosive</small>
+            </div>
 
-            <article class="stat-card">
+        </div>
 
-                <div class="stat-icon violet">
-                    <i data-lucide="shopping-cart"></i>
-                </div>
 
-                <div>
-                    <p>Porositë totale</p>
-                    <strong><?= number_format($totalOrders) ?></strong>
-                    <small>Porosi të regjistruara</small>
-                </div>
+        <div class="stat">
 
-            </article>
+            <div class="stat-icon orange">
+                ◷
+            </div>
 
-            <article class="stat-card">
+            <div>
+                <p>Porosi në pritje</p>
+                <h2><?= number_format($nePritje) ?></h2>
+                <small>Presin për përpunim</small>
+            </div>
 
-                <div class="stat-icon cyan">
-                    <i data-lucide="users"></i>
-                </div>
+        </div>
 
-                <div>
-                    <p>Klientët</p>
-                    <strong><?= number_format($totalCustomers) ?></strong>
-                    <small>Klientë të regjistruar</small>
-                </div>
+    </section>
 
-            </article>
 
-            <article class="stat-card">
+    <!-- GRAFIKU DHE STATUSI -->
 
-                <div class="stat-icon green">
-                    <i data-lucide="wallet"></i>
-                </div>
+    <section class="dashboard-grid">
 
-                <div>
-                    <p>Të ardhurat</p>
-                    <strong><?= money($totalRevenue) ?></strong>
-                    <small>Shuma e porosive</small>
-                </div>
+        <!-- SHITJET -->
 
-            </article>
+        <div class="card sales-card">
 
-        </section>
+            <div class="card-heading">
+                <h2>📊 Shitjet mujore</h2>
+                <a href="raportet.php">Raportet →</a>
+            </div>
 
-        <!-- CONTENT GRID -->
-        <section class="content-grid">
+            <div class="sales-chart">
 
-            <!-- GRAFIKU -->
-            <article class="panel activity-panel">
+                <?php foreach ($muajt as $m): ?>
 
-                <div class="panel-heading">
+                    <?php
+                    $height = ($m["shuma"] / $maxShitje) * 100;
+                    ?>
 
-                    <div>
-                        <span class="heading-icon">
-                            <i data-lucide="chart-no-axes-combined"></i>
+                    <div class="chart-column">
+
+                        <span class="chart-value">
+                            €<?= number_format($m["shuma"], 0) ?>
                         </span>
 
-                        <h2>Aktiviteti i biznesit</h2>
-                    </div>
+                        <div class="bar-area">
 
-                    <span class="period-label">
-                        Përmbledhje
-                    </span>
+                            <div
+                                class="bar"
+                                style="height: <?= max(2, $height) ?>%"
+                            ></div>
 
-                </div>
-
-                <div class="chart-placeholder">
-
-                    <div class="chart-y-labels">
-                        <span>200</span>
-                        <span>150</span>
-                        <span>100</span>
-                        <span>50</span>
-                        <span>0</span>
-                    </div>
-
-                    <div class="chart-area">
-
-                        <div class="chart-grid-lines">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                            <span></span>
                         </div>
 
-                        <svg viewBox="0 0 700 190"
-                             preserveAspectRatio="none">
-
-                            <defs>
-                                <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                                    <stop offset="0"
-                                          stop-color="#2878f0"
-                                          stop-opacity=".25"/>
-
-                                    <stop offset="1"
-                                          stop-color="#2878f0"
-                                          stop-opacity="0"/>
-                                </linearGradient>
-                            </defs>
-
-                            <path
-                                d="M0 150 C55 130 65 135 115 110 S185 130 235 95 S300 115 355 75 S430 105 475 65 S540 95 585 58 S650 68 700 20 L700 190 L0 190Z"
-                                fill="url(#chartFill)"
-                            />
-
-                            <path
-                                d="M0 150 C55 130 65 135 115 110 S185 130 235 95 S300 115 355 75 S430 105 475 65 S540 95 585 58 S650 68 700 20"
-                                fill="none"
-                                stroke="#1769e8"
-                                stroke-width="4"
-                            />
-
-                        </svg>
-
-                        <div class="chart-x-labels">
-                            <span>1 Tet</span>
-                            <span>7 Tet</span>
-                            <span>14 Tet</span>
-                            <span>21 Tet</span>
-                            <span>30 Tet</span>
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <p class="chart-note">
-                    Grafik demonstrues i aktivitetit.
-                </p>
-
-            </article>
-
-            <!-- POROSITË E FUNDIT -->
-            <article class="panel orders-panel">
-
-                <div class="panel-heading">
-
-                    <div>
-                        <span class="heading-icon">
-                            <i data-lucide="shopping-bag"></i>
+                        <span class="month">
+                            <?= h($m["emri"]) ?>
                         </span>
 
-                        <h2>Porositë e fundit</h2>
                     </div>
 
-                    <a href="orders.php" class="text-link">
-                        Shiko të gjitha →
-                    </a>
+                <?php endforeach; ?>
 
+            </div>
+
+        </div>
+
+
+        <!-- STATUSI I POROSIVE -->
+
+        <div class="card status-card">
+
+            <h2>📦 Statusi i porosive</h2>
+
+            <div class="status-item">
+
+                <div>
+                    <span class="status-dot pending"></span>
+                    Në pritje
                 </div>
 
-                <?php if ($recentOrders): ?>
+                <strong><?= $nePritje ?></strong>
 
-                    <div class="table-wrap">
+            </div>
 
-                        <table>
+            <div class="progress">
+                <div
+                    class="progress-pending"
+                    style="width: <?= $totalPorosi > 0 ? ($nePritje / $totalPorosi * 100) : 0 ?>%"
+                ></div>
+            </div>
 
-                            <thead>
-                                <tr>
-                                    <th>Porosia</th>
-                                    <th>Klienti</th>
-                                    <th>Totali</th>
-                                    <th>Statusi</th>
-                                </tr>
-                            </thead>
 
-                            <tbody>
+            <div class="status-item">
 
-                                <?php foreach ($recentOrders as $order): ?>
-
-                                    <tr>
-
-                                        <td>
-                                            #<?= (int)$order["id"] ?>
-                                        </td>
-
-                                        <td>
-                                            <?= htmlspecialchars($order["customer_name"]) ?>
-                                        </td>
-
-                                        <td>
-                                            <?= money($order["total"]) ?>
-                                        </td>
-
-                                        <td>
-                                            <span class="status <?= statusClass((string)$order["status"]) ?>">
-                                                <?= htmlspecialchars($order["status"]) ?>
-                                            </span>
-                                        </td>
-
-                                    </tr>
-
-                                <?php endforeach; ?>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                <?php else: ?>
-
-                    <div class="empty-state">
-                        <i data-lucide="inbox"></i>
-
-                        <strong>
-                            Nuk ka porosi për t'u shfaqur
-                        </strong>
-
-                        <span>
-                            Porositë e reja do të shfaqen këtu.
-                        </span>
-                    </div>
-
-                <?php endif; ?>
-
-            </article>
-
-            <!-- PRODUKTET MË TË SHITURA -->
-            <article class="panel list-panel">
-
-                <div class="panel-heading">
-                    <h2>Produktet më të shitura</h2>
+                <div>
+                    <span class="status-dot processing"></span>
+                    Në proces
                 </div>
 
-                <?php if ($topProducts): ?>
+                <strong><?= $neProces ?></strong>
 
-                    <?php foreach ($topProducts as $index => $product): ?>
+            </div>
 
-                        <div class="simple-row">
+            <div class="progress">
+                <div
+                    class="progress-processing"
+                    style="width: <?= $totalPorosi > 0 ? ($neProces / $totalPorosi * 100) : 0 ?>%"
+                ></div>
+            </div>
 
-                            <span class="rank">
-                                <?= $index + 1 ?>
+
+            <div class="status-item">
+
+                <div>
+                    <span class="status-dot completed"></span>
+                    Të përfunduara
+                </div>
+
+                <strong><?= $perfunduar ?></strong>
+
+            </div>
+
+            <div class="progress">
+                <div
+                    class="progress-completed"
+                    style="width: <?= $totalPorosi > 0 ? ($perfunduar / $totalPorosi * 100) : 0 ?>%"
+                ></div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- POROSITE E FUNDIT -->
+
+    <section class="card recent-orders">
+
+        <div class="card-heading">
+
+            <h2>🛒 Porositë e fundit</h2>
+
+            <a href="porosite.php">
+                Shiko të gjitha →
+            </a>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Klienti</th>
+                        <th>Produkti</th>
+                        <th>Data</th>
+                        <th>Shuma</th>
+                        <th>Statusi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                <?php foreach ($porositeFundit as $p): ?>
+
+                    <tr>
+
+                        <td>
+                            <?= h($p["order_number"]) ?>
+                        </td>
+
+                        <td>
+                            <strong><?= h($p["klienti"]) ?></strong>
+                        </td>
+
+                        <td>
+                            <?= h($p["produkti"]) ?>
+                        </td>
+
+                        <td>
+                            <?= date(
+                                "d.m.Y",
+                                strtotime($p["data_porosi"])
+                            ) ?>
+                        </td>
+
+                        <td>
+                            <strong>
+                                €<?= number_format((float)$p["shuma"], 2) ?>
+                            </strong>
+                        </td>
+
+                        <td>
+
+                            <span class="status-label
+                                <?= $p["statusi"] === "Në pritje"
+                                    ? "pending-label"
+                                    : ($p["statusi"] === "Në proces"
+                                        ? "processing-label"
+                                        : "completed-label") ?>">
+
+                                <?= h($p["statusi"]) ?>
+
                             </span>
 
-                            <div class="row-main">
+                        </td>
 
-                                <strong>
-                                    <?= htmlspecialchars($product["name"]) ?>
-                                </strong>
+                    </tr>
 
-                                <small>
-                                    <?= (int)$product["sold_count"] ?> shitje
-                                </small>
+                <?php endforeach; ?>
 
-                            </div>
 
-                        </div>
+                <?php if (empty($porositeFundit)): ?>
 
-                    <?php endforeach; ?>
-
-                <?php else: ?>
-
-                    <div class="empty-small">
-                        Të dhënat e shitjeve do të shfaqen këtu.
-                    </div>
+                    <tr>
+                        <td colspan="6" class="empty">
+                            Nuk ka ende porosi të regjistruara.
+                        </td>
+                    </tr>
 
                 <?php endif; ?>
 
-            </article>
+                </tbody>
 
-            <!-- STOKU I ULËT -->
-            <article class="panel list-panel">
+            </table>
 
-                <div class="panel-heading">
-                    <h2>Stoku i ulët</h2>
-                </div>
+        </div>
 
-                <?php if ($lowStock): ?>
+    </section>
 
-                    <?php foreach ($lowStock as $product): ?>
 
-                        <div class="simple-row">
+    <!-- FOOTER -->
 
-                            <div class="row-main">
+    <footer class="footer">
+        © <?= date("Y") ?> Inventari.io - Të gjitha të drejtat e rezervuara.
+    </footer>
 
-                                <strong>
-                                    <?= htmlspecialchars($product["name"]) ?>
-                                </strong>
-
-                                <small>
-                                    <?= (int)$product["quantity"] ?> copë në stok
-                                </small>
-
-                            </div>
-
-                            <span class="status low">
-                                I ulët
-                            </span>
-
-                        </div>
-
-                    <?php endforeach; ?>
-
-                <?php else: ?>
-
-                    <div class="empty-small">
-                        Nuk ka produkte me stok të ulët.
-                    </div>
-
-                <?php endif; ?>
-
-            </article>
-
-            <!-- PROMO -->
-            <article class="promo-panel">
-
-                <div class="promo-copy">
-
-                    <span class="rocket">🚀</span>
-
-                    <h2>Rrit biznesin tënd!</h2>
-
-                    <p>
-                        Menaxho produktet dhe stokun në një vend të vetëm.
-                    </p>
-
-                    <a href="products.php" class="primary-button">
-                        Menaxho produktet →
-                    </a>
-
-                </div>
-
-                <i class="promo-art" data-lucide="boxes"></i>
-
-            </article>
-
-        </section>
-
-        <footer class="footer">
-            © <?= date("Y") ?> Inventari.io · Të gjitha të drejtat e rezervuara.
-        </footer>
-
-    </main>
-
-</div>
-
-<!-- JAVASCRIPT BRENDA PHP -->
-<script>
-
-    // Menuja për telefon
-    const menuButton = document.getElementById("menuButton");
-    const sidebar = document.getElementById("sidebar");
-
-    menuButton?.addEventListener("click", () => {
-        sidebar?.classList.toggle("open");
-    });
-
-    // Kërkimi në porosi
-    const searchInput = document.getElementById("searchInput");
-
-    searchInput?.addEventListener("input", (event) => {
-
-        const query = event.target.value.toLocaleLowerCase("sq");
-
-        document.querySelectorAll(".orders-panel tbody tr").forEach((row) => {
-
-            row.hidden = !row.textContent
-                .toLocaleLowerCase("sq")
-                .includes(query);
-
-        });
-
-    });
-
-    // Aktivizimi i ikonave
-    lucide.createIcons();
-
-</script>
+</main>
 
 </body>
 </html>
