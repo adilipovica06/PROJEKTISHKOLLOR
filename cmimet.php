@@ -328,7 +328,7 @@ session_start();
 
             <a href="cmimet.php" class="active">Çmimet</a>
 
-            <a href="kontakti.php">Kontakti</a>
+            <a href="kontact.php">Kontakti</a>
 
             <a href="login.php" class="login-btn">
                 Log In 👤
