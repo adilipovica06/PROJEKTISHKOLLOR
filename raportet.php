@@ -181,7 +181,7 @@ function h($v) {
             ▤ <span>Raportet</span>
         </a>
 
-        <a href="cilësimet.php">
+        <a href="cilsimet.php">
             ⚙ <span>Cilësimet</span>
     </nav>
 
