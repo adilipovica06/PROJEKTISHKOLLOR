@@ -385,10 +385,6 @@ button:hover, .button:hover {
     <a href="porosite.php">🛒 Porositë</a>
     <a href="klientet.php">♧ Klientët</a>
     <a href="raportet.php">▤ Raportet</a>
-    <a href="#notifications">♧ Njoftimet</a>
-    <a href="#profile">♙ Profili im</a>
-    <a href="#business">▤ Të dhënat e biznesit</a>
-    <a href="#backup">☁ Backup & Import</a>
     <a href="cilsimet.php" class="active">⚙ Cilësimet</a>
 
     <a href="logout.php">⇥ Dil nga llogaria</a>
