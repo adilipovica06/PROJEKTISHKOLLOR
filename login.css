@@ -304,6 +304,26 @@ body {
     line-height: 1.5;
 }
 
+
+.register-link {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 14px;
+    color: #718096;
+}
+
+.register-link a {
+    color: #0878ee;
+    font-weight: bold;
+    text-decoration: none;
+    margin-left: 4px;
+}
+
+.register-link a:hover {
+    text-decoration: underline;
+}
+
+
 @media (max-width: 850px) {
     .login-page {
         grid-template-columns: 1fr;
