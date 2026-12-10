@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 require_once "Database.php";
@@ -34,6 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             session_regenerate_id(true);
             $_SESSION["user_id"] = $user["id"];
             $_SESSION["username"] = $user["username"];
+            $_SESSION["email"] = $user["email"];
 
             header("Location: dashboard.php");
             exit;
@@ -43,6 +45,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="sq">
 <head>
@@ -151,13 +154,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <div class="form-options">
                     <span class="secure-note">Hyrje e sigurt</span>
-                    <a href="#" id="forgotLink">Ke harruar fjalëkalimin?</a>
                 </div>
 
                 <button type="submit" class="login-button">
                     Log In <span>→</span>
                 </button>
             </form>
+
+            <div class="register-link">
+                Nuk ke llogari?
+                <a href="register.php">Regjistrohu</a>
+            </div>
 
             <div class="security-note">
                 <span>●</span> Të dhënat e llogarisë tënde mbrohen.
@@ -178,11 +185,6 @@ toggle.addEventListener("click", () => {
         "aria-label",
         show ? "Fshih fjalëkalimin" : "Shfaq fjalëkalimin"
     );
-});
-
-document.getElementById("forgotLink").addEventListener("click", (event) => {
-    event.preventDefault();
-    alert("Funksioni i rikuperimit të fjalëkalimit nuk është konfiguruar ende.");
 });
 </script>
 
