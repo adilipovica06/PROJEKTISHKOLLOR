@@ -267,7 +267,7 @@ session_start();
     <!-- NAVBAR -->
     <nav class="navbar">
 
-        <a href="index.php" class="logo">
+        <a href="home.html" class="logo">
             📦 Inventari<span>.io</span>
         </a>
 

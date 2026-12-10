@@ -351,7 +351,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <!-- NAVBAR -->
     <nav class="navbar">
 
-        <a href="index.php" class="logo">
+        <a href="home.html" class="logo">
             📦 Inventari<span>.io</span>
         </a>
 
