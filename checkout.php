@@ -38,7 +38,7 @@ $cmimi = $planet[$plani]["cmimi"];
 
 // Të dhënat e përdoruesit
 $emri = $_SESSION["fullname"] ?? $_SESSION["username"] ?? "";
-$email = $_SESSION["email"] ?? "";
+$email = $_POST["email"] ?? ($_SESSION["email"] ?? "");
 
 // CSRF Token
 if (empty($_SESSION["csrf_token"])) {
@@ -541,7 +541,8 @@ footer {
                     <input
                         type="text"
                         value="<?= htmlspecialchars($emri) ?>"
-                        readonly
+                        placeholder="Shkruani emrin tuaj"
+                        required
                     >
 
                 </div>
@@ -554,7 +555,8 @@ footer {
                     <input
                         type="email"
                         value="<?= htmlspecialchars($email) ?>"
-                        readonly
+                        placeholder="Shkruani emailin tuaj"
+                        required
                     >
 
                 </div>
