@@ -365,7 +365,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <a href="cmimet.php">Çmimet</a>
 
-            <a href="kontact.php" class="active"></a>
+            <a href="kontact.php" class="active">Kontakt</a>
 
             <a href="login.php" class="login-btn">
                 Log In 👤
@@ -436,7 +436,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     <div class="info-icon">📍</div>
 
-                    <p>Prishtinë, Kosovë</p>
+                    <p>Gjilanë, Kosovë</p>
 
                 </div>
 
