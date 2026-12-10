@@ -305,7 +305,7 @@ session_start();
         </h1>
 
         <div class="breadcrumb">
-            <a href="index.php">⌂</a>
+            <a href="home.html">⌂</a>
             <span>/</span>
             Rreth Nesh
         </div>
