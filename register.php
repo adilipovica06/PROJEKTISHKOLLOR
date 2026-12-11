@@ -72,18 +72,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 );
 
                 // Regjistrimi në databazë
+                // Çdo llogari e re merr automatikisht rolin USER
                 $stmt = $pdo->prepare(
                     "INSERT INTO users
-                    (fullname, username, email, password)
+                    (fullname, username, email, password, role)
                     VALUES
-                    (:fullname, :username, :email, :password)"
+                    (:fullname, :username, :email, :password, :role)"
                 );
 
                 $stmt->execute([
                     "fullname" => $fullname,
                     "username" => $username,
                     "email" => $email,
-                    "password" => $hashedPassword
+                    "password" => $hashedPassword,
+                    "role" => "user"
                 ]);
 
                 // Ridrejtimi te login
