@@ -3,22 +3,33 @@
 session_start();
 require_once "Database.php";
 
+// Nëse përdoruesi është kyçur, ridrejtoje sipas rolit
 if (isset($_SESSION["user_id"])) {
-    header("Location: dashboard.php");
+
+    if (($_SESSION["role"] ?? "user") === "admin") {
+        header("Location: admin_dashboard.php");
+    } else {
+        header("Location: dashboard.php");
+    }
+
     exit;
 }
 
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
     $login = trim($_POST["login"] ?? "");
     $password = $_POST["password"] ?? "";
 
     if ($login === "" || $password === "") {
+
         $error = "Plotëso të gjitha fushat.";
+
     } else {
+
         $stmt = $pdo->prepare(
-            "SELECT id, username, email, password
+            "SELECT id, fullname, username, email, password, role
              FROM users
              WHERE email = :email OR username = :username
              LIMIT 1"
@@ -29,19 +40,37 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "username" => $login
         ]);
 
-        $user = $stmt->fetch();
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && password_verify($password, $user["password"])) {
+
             session_regenerate_id(true);
+
+            // Ruajtja e të dhënave në SESSION
             $_SESSION["user_id"] = $user["id"];
+            $_SESSION["fullname"] = $user["fullname"];
             $_SESSION["username"] = $user["username"];
             $_SESSION["email"] = $user["email"];
+            $_SESSION["role"] = $user["role"];
 
-            header("Location: dashboard.php");
+            // Ridrejtimi sipas rolit
+            if ($user["role"] === "admin") {
+
+                header("Location: admin_dashboard.php");
+
+            } else {
+
+                header("Location: dashboard.php");
+
+            }
+
             exit;
-        }
 
-        $error = "Emaili ose fjalëkalimi është gabim.";
+        } else {
+
+            $error = "Emaili ose fjalëkalimi është gabim.";
+
+        }
     }
 }
 ?>
