@@ -9,15 +9,36 @@ if (!isset($_SESSION["user_id"])) {
 
 require_once "Database.php";
 
-// Periudha e raportit
+// FUNKSIONI PËR SIGURINË E TEKSTIT
+function h($v) {
+    return htmlspecialchars((string)$v, ENT_QUOTES, "UTF-8");
+}
+
+// PERDORUESI AKTUAL
+$emriUser = $_SESSION["fullname"]
+    ?? $_SESSION["username"]
+    ?? "Përdoruesi";
+
+$roli = $_SESSION["role"] ?? "user";
+
+$dashboardLink = $roli === "admin"
+    ? "admin_dashboard.php"
+    : "dashboard.php";
+
+// VALIDIMI I DATAVE
 $nga = $_GET["nga"] ?? date("Y-m-01");
 $deri = $_GET["deri"] ?? date("Y-m-t");
 
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $nga)) {
+function dataValide($data) {
+    $date = DateTime::createFromFormat("Y-m-d", $data);
+    return $date && $date->format("Y-m-d") === $data;
+}
+
+if (!dataValide($nga)) {
     $nga = date("Y-m-01");
 }
 
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $deri)) {
+if (!dataValide($deri)) {
     $deri = date("Y-m-t");
 }
 
@@ -27,7 +48,12 @@ if ($nga > $deri) {
     $deri = $temp;
 }
 
-// STATISTIKAT
+
+// ========================================
+// STATISTIKAT KRYESORE
+// ========================================
+
+// POROSITË, KLIENTËT DHE TË ARDHURAT
 $stmt = $pdo->prepare("
     SELECT
         COUNT(*) AS total_porosi,
@@ -48,7 +74,17 @@ $totalPorosi = (int)$stats["total_porosi"];
 $totalKliente = (int)$stats["total_kliente"];
 $teArdhura = (float)$stats["te_ardhura"];
 
-// SHITJET MUJORE
+
+// PRODUKTET GJITHSEJ
+$totalProdukte = (int)$pdo->query("
+    SELECT COUNT(*) FROM products
+")->fetchColumn();
+
+
+// ========================================
+// SHITJET MUJORE - 6 MUAJT E FUNDIT
+// ========================================
+
 $muajtEmrat = [
     "Jan" => "Jan",
     "Feb" => "Shk",
@@ -89,6 +125,7 @@ $stmt->execute([
 $shitjetDB = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 
 for ($i = 0; $i < 6; $i++) {
+
     $data = clone $fillimi;
     $data->modify("+$i months");
 
@@ -106,7 +143,81 @@ if ($maxShitje <= 0) {
     $maxShitje = 1;
 }
 
+
+// ========================================
+// KATEGORITË MË TË SHITURA
+// ========================================
+
+// Lidhja bëhet sipas emrit të produktit.
+// Porositë që nuk përputhen me emrin e produktit
+// nuk mund të klasifikohen automatikisht.
+
+$stmt = $pdo->prepare("
+    SELECT
+        COALESCE(NULLIF(TRIM(p.category), ''), 'Të tjera') AS kategoria,
+        COUNT(o.id) AS numri_porosive,
+        COALESCE(SUM(o.shuma), 0) AS shitjet
+    FROM porosite o
+    INNER JOIN products p
+        ON LOWER(TRIM(p.name)) = LOWER(TRIM(o.produkti))
+    WHERE o.data_porosi BETWEEN :nga AND :deri
+    GROUP BY COALESCE(NULLIF(TRIM(p.category), ''), 'Të tjera')
+    ORDER BY shitjet DESC
+    LIMIT 4
+");
+
+$stmt->execute([
+    "nga" => $nga,
+    "deri" => $deri
+]);
+
+$kategorite = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$totalShitjeKategori = array_sum(
+    array_column($kategorite, "shitjet")
+);
+
+$ngjyrat = [
+    "#168cff",
+    "#ef5350",
+    "#ff9800",
+    "#9e9e9e"
+];
+
+$gradientParts = [];
+$legjenda = [];
+$pozita = 0;
+
+foreach ($kategorite as $kategoria) {
+
+    $perqindja = $totalShitjeKategori > 0
+        ? ((float)$kategoria["shitjet"] / $totalShitjeKategori) * 100
+        : 0;
+
+    $fillimiGradient = $pozita;
+    $pozita += $perqindja;
+
+    $ngjyra = $ngjyrat[count($legjenda) % count($ngjyrat)];
+
+    $gradientParts[] = "$ngjyra $fillimiGradient% $pozita%";
+
+    $legjenda[] = [
+        "emri" => $kategoria["kategoria"],
+        "shitjet" => (float)$kategoria["shitjet"],
+        "perqindja" => $perqindja,
+        "ngjyra" => $ngjyra
+    ];
+}
+
+$gradientDonut = !empty($gradientParts)
+    ? "conic-gradient(" . implode(", ", $gradientParts) . ")"
+    : "#e5e7eb";
+
+
+// ========================================
 // AKTIVITETI I FUNDIT
+// ========================================
+
 $stmt = $pdo->prepare("
     SELECT
         order_number,
@@ -128,29 +239,33 @@ $stmt->execute([
 
 $aktivitetet = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// PERDORUESI AKTUAL
-$emriUser = $_SESSION["fullname"]
-    ?? $_SESSION["username"]
-    ?? "Përdoruesi";
 
-function h($v) {
-    return htmlspecialchars((string)$v, ENT_QUOTES, "UTF-8");
-}
+// ========================================
+// PERIUDHA E RAPORTIT
+// ========================================
+
+$periudha = date("d.m.Y", strtotime($nga))
+    . " - "
+    . date("d.m.Y", strtotime($deri));
+
 ?>
 
 <!DOCTYPE html>
 <html lang="sq">
 
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Raportet | Inventari.io</title>
 
     <link rel="stylesheet" href="Raportet.css">
+
 </head>
 
 <body>
+
 
 <!-- SIDEBAR -->
 
@@ -161,7 +276,8 @@ function h($v) {
     </h2>
 
     <nav>
-        <a href="dashboard.php">
+
+        <a href="<?= h($dashboardLink) ?>">
             ⌂ <span>Dashboard</span>
         </a>
 
@@ -183,6 +299,8 @@ function h($v) {
 
         <a href="cilsimet.php">
             ⚙ <span>Cilësimet</span>
+        </a>
+
     </nav>
 
     <a href="logout.php" class="logout">
@@ -196,17 +314,20 @@ function h($v) {
 
 <main class="main">
 
+
     <!-- TOPBAR -->
 
     <header class="topbar">
 
         <div class="search">
+
             <span>⌕</span>
 
             <input
                 type="search"
                 placeholder="Kërko..."
             >
+
         </div>
 
         <div class="admin">
@@ -229,12 +350,15 @@ function h($v) {
     <section class="heading">
 
         <div>
+
             <h1>▥ Raportet</h1>
 
             <p>
                 Analiza të detajuara për biznesin tuaj.
             </p>
+
         </div>
+
 
         <form method="GET" class="date-filter">
 
@@ -267,6 +391,7 @@ function h($v) {
 
     <section class="stats">
 
+
         <div class="stat">
 
             <div class="stat-icon blue">
@@ -274,9 +399,17 @@ function h($v) {
             </div>
 
             <div>
-                <h2>—</h2>
+
+                <h2>
+                    <?= number_format($totalProdukte) ?>
+                </h2>
+
                 <p>Produkte gjithsej</p>
-                <small>Nevojitet tabela e produkteve</small>
+
+                <small>
+                    Produkte në inventar
+                </small>
+
             </div>
 
         </div>
@@ -289,9 +422,17 @@ function h($v) {
             </div>
 
             <div>
-                <h2><?= number_format($totalPorosi) ?></h2>
+
+                <h2>
+                    <?= number_format($totalPorosi) ?>
+                </h2>
+
                 <p>Porosi gjithsej</p>
-                <small>Gjatë periudhës së zgjedhur</small>
+
+                <small>
+                    Gjatë periudhës së zgjedhur
+                </small>
+
             </div>
 
         </div>
@@ -304,9 +445,17 @@ function h($v) {
             </div>
 
             <div>
-                <h2><?= number_format($totalKliente) ?></h2>
+
+                <h2>
+                    <?= number_format($totalKliente) ?>
+                </h2>
+
                 <p>Klientë</p>
-                <small>Klientë unikë në porosi</small>
+
+                <small>
+                    Klientë unikë në porosi
+                </small>
+
             </div>
 
         </div>
@@ -319,9 +468,17 @@ function h($v) {
             </div>
 
             <div>
-                <h2>€<?= number_format($teArdhura, 2) ?></h2>
+
+                <h2>
+                    €<?= number_format($teArdhura, 2) ?>
+                </h2>
+
                 <p>Të ardhura totale</p>
-                <small>Gjatë periudhës së zgjedhur</small>
+
+                <small>
+                    Gjatë periudhës së zgjedhur
+                </small>
+
             </div>
 
         </div>
@@ -332,6 +489,7 @@ function h($v) {
     <!-- GRAFIKU DHE KATEGORITE -->
 
     <section class="charts">
+
 
         <!-- SHITJET MUJORE -->
 
@@ -383,39 +541,55 @@ function h($v) {
 
             <div class="category-content">
 
-                <div class="donut">
+                <div
+                    class="donut"
+                    style="background: <?= h($gradientDonut) ?>"
+                >
 
                     <div>
-                        <strong>—</strong>
-                        <span>Totali</span>
+
+                        <strong>
+                            €<?= number_format($totalShitjeKategori, 0) ?>
+                        </strong>
+
+                        <span>Shitjet</span>
+
                     </div>
 
                 </div>
 
+
                 <div class="legend">
 
-                    <p>
-                        <span class="dot blue-dot"></span>
-                        Elektronikë
-                    </p>
+                    <?php if (!empty($legjenda)): ?>
 
-                    <p>
-                        <span class="dot red-dot"></span>
-                        Veshje
-                    </p>
+                        <?php foreach ($legjenda as $l): ?>
 
-                    <p>
-                        <span class="dot orange-dot"></span>
-                        Shtëpi & Kuzhinë
-                    </p>
+                            <p>
 
-                    <p>
-                        <span class="dot gray-dot"></span>
-                        Të tjera
-                    </p>
+                                <span
+                                    class="dot"
+                                    style="background: <?= h($l["ngjyra"]) ?>"
+                                ></span>
+
+                                <?= h($l["emri"]) ?>
+
+                                – €<?= number_format($l["shitjet"], 2) ?>
+
+                            </p>
+
+                        <?php endforeach; ?>
+
+                    <?php else: ?>
+
+                        <p>
+                            Nuk ka kategori të shitura për këtë periudhë.
+                        </p>
+
+                    <?php endif; ?>
 
                     <small>
-                        Kategoritë do të shfaqen pasi të lidhet tabela e produkteve.
+                        Shfaqen porositë që përputhen me emrat e produkteve në inventar.
                     </small>
 
                 </div>
@@ -441,6 +615,7 @@ function h($v) {
 
         </div>
 
+
         <div class="table-wrap">
 
             <table>
@@ -451,10 +626,11 @@ function h($v) {
                         <th>Data</th>
                         <th>Veprimi</th>
                         <th>Detajet</th>
-                        <th>Lloji</th>
+                        <th>Statusi</th>
                     </tr>
 
                 </thead>
+
 
                 <tbody>
 
@@ -463,10 +639,10 @@ function h($v) {
                     <tr>
 
                         <td>
-                            <?= date(
+                            <?= h(date(
                                 "d.m.Y",
                                 strtotime($a["data_porosi"])
-                            ) ?>
+                            )) ?>
                         </td>
 
                         <td>
@@ -474,17 +650,21 @@ function h($v) {
                         </td>
 
                         <td>
-                            Klienti:
+
                             <?= h($a["klienti"]) ?>
 
-                            – Shuma:
-                            €<?= number_format((float)$a["shuma"], 2) ?>
+                            – <?= h($a["produkti"]) ?>
+
+                            – €<?= number_format((float)$a["shuma"], 2) ?>
+
                         </td>
 
                         <td>
+
                             <span class="tag order-tag">
-                                Porosi
+                                <?= h($a["statusi"]) ?>
                             </span>
+
                         </td>
 
                     </tr>
@@ -495,9 +675,11 @@ function h($v) {
                 <?php if (empty($aktivitetet)): ?>
 
                     <tr>
+
                         <td colspan="4" class="empty">
                             Nuk ka aktivitete për këtë periudhë.
                         </td>
+
                     </tr>
 
                 <?php endif; ?>
@@ -509,6 +691,7 @@ function h($v) {
         </div>
 
     </section>
+
 
 </main>
 
