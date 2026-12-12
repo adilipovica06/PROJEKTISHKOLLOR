@@ -250,6 +250,7 @@ $emriUser = $_SESSION["fullname"]
         <a href="porosite.php" class="active">🛒 <span>Porositë</span></a>
         <a href="klientet.php">♧ <span>Klientët</span></a>
         <a href="raportet.php">▤ <span>Raportet</span></a>
+        <a href="abonimet.php">◇ <span>Abonimet</span></a>
         <a href="cilsimet.php">⚙ <span>Cilësimet</span></a>
     </nav>
 

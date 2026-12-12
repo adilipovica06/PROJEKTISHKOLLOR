@@ -403,7 +403,11 @@ $recentUsers = $stmt->fetchAll(PDO::FETCH_ASSOC);
         ▥ Raportet
     </a>
 
-    <a href="settings.php">
+    <a href="abonimet.php" class="active">
+        ◇ Abonimet
+    </a>
+
+    <a href="cilsimet.php">
         ⚙ Cilësimet
     </a>
 

@@ -668,6 +668,10 @@ button:hover, .button:hover {
         ⌂ Dashboard
     </a>
 
+    <a href="perdoruesit.php">
+        ▣ Përdoruesit
+    </a>
+
     <a href="invertari.html">
         ◇ Produktet
     </a>
@@ -682,6 +686,10 @@ button:hover, .button:hover {
 
     <a href="raportet.php">
         ▤ Raportet
+    </a>
+
+    <a href="abonimet.php">
+        ◇ Abonimet
     </a>
 
     <a href="cilsimet.php" class="active">

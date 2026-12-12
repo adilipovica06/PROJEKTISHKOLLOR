@@ -447,6 +447,7 @@ $totalNormalUsers = $stmt->fetchColumn();
     <a href="porosite.php">▣ Porositë</a>
     <a href="klientet.php">♧ Klientët</a>
     <a href="raportet.php">▥ Raportet</a>
+    <a href="abonimet.php">◇ Abonimet</a>
     <a href="settings.php">⚙ Cilësimet</a>
 
     <a href="logout.php" class="logout">↪ Dil nga llogaria</a>

@@ -281,6 +281,10 @@ $periudha = date("d.m.Y", strtotime($nga))
             ⌂ <span>Dashboard</span>
         </a>
 
+        <a href="perdoruesit.php">
+            ▣ <span>Përdoruesit</span>
+        </a>
+
         <a href="invertari.html">
             ⬡ <span>Produktet</span>
         </a>
@@ -295,6 +299,10 @@ $periudha = date("d.m.Y", strtotime($nga))
 
         <a href="raportet.php" class="active">
             ▤ <span>Raportet</span>
+        </a>
+
+        <a href="abonimet.php">
+            ◇ <span>Abonimet</span>
         </a>
 
         <a href="cilsimet.php">
