@@ -46,7 +46,7 @@ if (empty($_SESSION["csrf_token"])) {
 $mesazhi = "";
 $pagesaSukses = isset($_GET["success"]) && $_GET["success"] === "1";
 
-// Përzgjedhja e planit nga POST
+// Konfirmimi i pagesës demonstrative
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $plani = $_POST["plan"] ?? "";
@@ -66,13 +66,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $mesazhi = "Kërkesa nuk është valide.";
     }
 
-    // Regjistrimi i pagesës demonstrative
     if ($mesazhi === "") {
-
         try {
-
             $cmimi = $planet[$plani]["cmimi"];
+            $userId = (int) $_SESSION["user_id"];
 
+            // Fillon transaksioni
+            $pdo->beginTransaction();
+
+            // Regjistrimi i abonimit
             $sql = "INSERT INTO subscriptions
                     (user_id, plan, price, payment_method, status, start_date, end_date)
                     VALUES
@@ -82,16 +84,52 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt = $pdo->prepare($sql);
 
             $stmt->execute([
-                ":user_id" => $_SESSION["user_id"],
+                ":user_id" => $userId,
                 ":plan" => $plani,
                 ":price" => $cmimi
             ]);
 
-            // Ridrejtim për të shmangur regjistrimin e dyfishtë
+            // Ndryshimi i rolit në admin për projektin testues
+            $updateRole = $pdo->prepare(
+                "UPDATE users SET role = 'admin' WHERE id = :user_id"
+            );
+
+            $updateRole->execute([
+                ":user_id" => $userId
+            ]);
+
+            // Kontrollon nëse përdoruesi ekziston
+            if ($updateRole->rowCount() === 0) {
+                $checkUser = $pdo->prepare(
+                    "SELECT id FROM users WHERE id = :user_id LIMIT 1"
+                );
+
+                $checkUser->execute([
+                    ":user_id" => $userId
+                ]);
+
+                if (!$checkUser->fetch(PDO::FETCH_ASSOC)) {
+                    throw new RuntimeException("Përdoruesi nuk u gjet.");
+                }
+            }
+
+            // Ruajtja e ndryshimeve
+            $pdo->commit();
+
+            // Përditësimi i sesionit
+            $_SESSION["role"] = "admin";
+
+            // Ridrejtimi pas suksesit
             header("Location: checkout.php?success=1&plan=" . urlencode($plani));
             exit();
 
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
+
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log("Checkout error: " . $e->getMessage());
 
             $mesazhi = "Ndodhi një gabim gjatë regjistrimit të abonimit.";
         }
@@ -105,7 +143,6 @@ $cmimi = $planet[$plani]["cmimi"];
 <html lang="sq">
 
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -381,6 +418,11 @@ body {
     background: #075dbb;
 }
 
+.pay-button:disabled {
+    background: #8caacb;
+    cursor: not-allowed;
+}
+
 /* SECURITY */
 
 .security {
@@ -425,15 +467,12 @@ footer {
 /* RESPONSIVE */
 
 @media(max-width: 850px) {
-
     .checkout-layout {
         grid-template-columns: 1fr;
     }
-
 }
 
 @media(max-width: 600px) {
-
     .navbar {
         padding: 20px;
     }
@@ -455,16 +494,12 @@ footer {
     .page-title h1 {
         font-size: 27px;
     }
-
 }
 
 </style>
-
 </head>
 
 <body>
-
-<!-- NAVBAR -->
 
 <nav class="navbar">
 
@@ -478,38 +513,31 @@ footer {
 
 </nav>
 
-
 <div class="container">
 
     <div class="page-title">
-
         <h1>Përfundo pagesën</h1>
 
         <p>
             Zgjidh planin tënd dhe konfirmo abonimin.
         </p>
-
     </div>
 
-
     <?php if ($mesazhi): ?>
-
         <div class="message">
             <?= htmlspecialchars($mesazhi) ?>
         </div>
-
     <?php endif; ?>
-
 
     <?php if ($pagesaSukses): ?>
-
         <div class="message success-message">
             <strong>✓ Pagesa u regjistrua me sukses!</strong>
-            <p>Abonimi yt <?= htmlspecialchars($plani) ?> është aktiv për 30 ditë.</p>
+            <p>
+                Abonimi yt <?= htmlspecialchars($plani) ?>
+                është aktiv për 30 ditë.
+            </p>
         </div>
-
     <?php endif; ?>
-
 
     <form method="POST" action="checkout.php" id="paymentForm">
 
@@ -521,7 +549,6 @@ footer {
 
         <div class="checkout-layout">
 
-
             <!-- PAYMENT FORM -->
 
             <div class="payment-box">
@@ -529,7 +556,6 @@ footer {
                 <h2 class="section-title">
                     1. Zgjedh planin
                 </h2>
-
 
                 <div class="plans">
 
@@ -562,11 +588,9 @@ footer {
 
                 </div>
 
-
                 <h2 class="section-title">
                     2. Të dhënat e klientit
                 </h2>
-
 
                 <div class="form-group">
 
@@ -581,7 +605,6 @@ footer {
 
                 </div>
 
-
                 <div class="form-group">
 
                     <label>Email</label>
@@ -595,13 +618,9 @@ footer {
 
                 </div>
 
-
                 <h2 class="section-title" style="margin-top:30px;">
-
                     3. Konfirmimi i pagesës
-
                 </h2>
-
 
                 <div class="bank-notice">
 
@@ -616,34 +635,25 @@ footer {
 
                 </div>
 
-
                 <button
                     type="submit"
                     class="pay-button"
                     <?= $pagesaSukses ? "disabled" : "" ?>
                 >
-
                     <?= $pagesaSukses ? "Pagesa u konfirmua" : "Konfirmo pagesën test" ?>
-
                 </button>
 
-
                 <div class="security">
-
                     ✓ Pagesë vetëm për demonstrim. Nuk përdoret kartelë bankare.
-
                 </div>
 
             </div>
-
-
 
             <!-- SUMMARY -->
 
             <div class="summary-box">
 
                 <h2>Përmbledhja e pagesës</h2>
-
 
                 <div class="summary-plan">
 
@@ -652,32 +662,24 @@ footer {
                     </span>
 
                     <h1 id="summaryPrice">
-
                         €<?= number_format($cmimi, 2) ?>
-
                     </h1>
 
                     <p id="summaryPlan">
-
                         Plani <?= htmlspecialchars($plani) ?>
-
                     </p>
 
                 </div>
-
 
                 <div class="summary-line">
 
                     <span>Plani i zgjedhur</span>
 
                     <strong id="linePlan">
-
                         <?= htmlspecialchars($plani) ?>
-
                     </strong>
 
                 </div>
-
 
                 <div class="summary-line">
 
@@ -687,7 +689,6 @@ footer {
 
                 </div>
 
-
                 <div class="summary-line">
 
                     <span>Mënyra e pagesës</span>
@@ -696,28 +697,21 @@ footer {
 
                 </div>
 
-
                 <div class="summary-line total">
 
                     <span>Totali</span>
 
                     <strong id="totalPrice">
-
                         €<?= number_format($cmimi, 2) ?>
-
                     </strong>
 
                 </div>
 
-
                 <div class="security">
-
                     🛡 Abonimi regjistrohet pas konfirmimit.
-
                 </div>
 
             </div>
-
 
         </div>
 
@@ -725,14 +719,10 @@ footer {
 
 </div>
 
-
 <footer>
-
     © <?= date("Y") ?> Inventari.io.
     Të gjitha të drejtat e rezervuara.
-
 </footer>
-
 
 <script>
 
@@ -755,7 +745,6 @@ function updatePlan() {
             const formatted = "€" + price.toFixed(2);
 
             document.getElementById("summaryPrice").textContent = formatted;
-
             document.getElementById("totalPrice").textContent = formatted;
 
             document.getElementById("summaryPlan").textContent =
@@ -774,9 +763,7 @@ function updatePlan() {
 }
 
 radios.forEach(radio => {
-
     radio.addEventListener("change", updatePlan);
-
 });
 
 updatePlan();
