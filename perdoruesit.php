@@ -443,7 +443,7 @@ $totalNormalUsers = $stmt->fetchColumn();
 
     <a href="admin_dashboard.php">◫ Dashboard</a>
     <a href="perdoruesit.php" class="active">♙ Përdoruesit</a>
-    <a href="produktet.php">▤ Produktet</a>
+    <a href="inventari.html">▤ Produktet</a>
     <a href="porosite.php">▣ Porositë</a>
     <a href="klientet.php">♧ Klientët</a>
     <a href="raportet.php">▥ Raportet</a>

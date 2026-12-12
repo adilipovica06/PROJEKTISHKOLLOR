@@ -285,7 +285,7 @@ $periudha = date("d.m.Y", strtotime($nga))
             ▣ <span>Përdoruesit</span>
         </a>
 
-        <a href="invertari.html">
+        <a href="inventari.html">
             ⬡ <span>Produktet</span>
         </a>
 

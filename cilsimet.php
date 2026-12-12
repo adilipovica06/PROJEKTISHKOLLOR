@@ -672,7 +672,7 @@ button:hover, .button:hover {
         ▣ Përdoruesit
     </a>
 
-    <a href="invertari.html">
+    <a href="inventari.html">
         ◇ Produktet
     </a>
 

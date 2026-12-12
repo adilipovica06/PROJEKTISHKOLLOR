@@ -246,7 +246,7 @@ $emriUser = $_SESSION["fullname"]
     <nav>
         <a href="admin_dashboard.php">▦ <span>Dashboard</span></a>
         <a href="perdoruesit.php">♙ <span>Përdoruesit</span></a>
-        <a href="invertari.html">⬡ <span>Produktet</span></a>
+        <a href="inventari.html">⬡ <span>Produktet</span></a>
         <a href="porosite.php" class="active">🛒 <span>Porositë</span></a>
         <a href="klientet.php">♧ <span>Klientët</span></a>
         <a href="raportet.php">▤ <span>Raportet</span></a>

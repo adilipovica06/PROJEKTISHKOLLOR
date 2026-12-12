@@ -387,7 +387,7 @@ $recentUsers = $stmt->fetchAll(PDO::FETCH_ASSOC);
         ♙ Përdoruesit
     </a>
 
-    <a href="inventari.php">
+    <a href="inventari.html">
         ▤ Produktet
     </a>
 

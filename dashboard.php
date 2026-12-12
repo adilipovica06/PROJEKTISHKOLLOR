@@ -140,7 +140,11 @@ $dataSot = date("d.m.Y");
         ⌂ <span>Dashboard</span>
     </a>
 
-    <a href="invertari.html">
+    <a href="perdoruesit.php">
+        ▣ <span>Përdoruesit</span>
+    </a>
+
+    <a href="inventari.html">
         ⬡ <span>Produktet</span>
     </a>
 
@@ -154,6 +158,10 @@ $dataSot = date("d.m.Y");
 
     <a href="raportet.php">
         ▤ <span>Raportet</span>
+    </a>
+
+    <a href="abonimet.php">
+        ▥ <span>Abonimet</span>
     </a>
 
     <a href="cilsimet.php">
