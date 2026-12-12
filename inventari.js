@@ -10,218 +10,171 @@ const euro = n =>
     }) + " €";
 
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, c => ({
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
-        "'": "&#39;"
+        "'": "&#039;"
     })[c]);
 }
 
-function status(product) {
-    if (product.quantity === 0) {
-        return '<span class="badge out">Pa stok</span>';
+// Komunikimi me produktet.php
+async function apiRequest(action = null, data = null) {
+    const options = {};
+
+    if (action) {
+        options.method = "POST";
+        options.headers = {
+            "Content-Type": "application/json"
+        };
+        options.body = JSON.stringify({
+            action,
+            ...data
+        });
     }
 
-    if (product.quantity <= 5) {
-        return '<span class="badge low">Stok i ulët</span>';
+    const response = await fetch("produktet.php", options);
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "Ndodhi një gabim.");
     }
 
-    return '<span class="badge available">Në stok</span>';
+    return result;
 }
 
 // Merr produktet nga databaza
 async function loadProducts() {
     try {
-        const response = await fetch("get_products.php");
-        const data = await response.json();
+        const result = await apiRequest();
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || "Gabim gjatë leximit.");
-        }
+        products = result.products || [];
 
-        products = data.products.map(p => ({
-            id: Number(p.id),
-            name: p.name,
-            category: p.category,
-            quantity: Number(p.quantity),
-            price: Number(p.price),
-            photo: p.photo || ""
-        }));
-
-        render();
-
+        renderProducts();
+        updateStats();
     } catch (error) {
         console.error(error);
-        $("products").innerHTML = `
-            <tr>
-                <td colspan="7" class="empty">
-                    Nuk mund të ngarkohen produktet.
-                </td>
-            </tr>
-        `;
-    }
-}
-
-// Shfaq produktet dhe statistikat
-function render() {
-    const query = $("search").value.toLowerCase().trim();
-    const category = $("filter").value;
-
-    const filtered = products.filter(product =>
-        (
-            product.name.toLowerCase().includes(query) ||
-            String(product.id).includes(query)
-        ) &&
-        (!category || product.category === category)
-    );
-
-    $("products").innerHTML = filtered.length
-        ? filtered.map(product => `
-            <tr>
-                <td>#${product.id}</td>
-
-                <td>
-                    <div class="product">
-                        ${product.photo ? `
-                            <img
-                                src="${escapeHTML(product.photo)}"
-                                alt=""
-                                onerror="this.style.visibility='hidden'"
-                            >
-                        ` : ""}
-
-                        <div>
-                            <div class="product-name">
-                                ${escapeHTML(product.name)}
-                            </div>
-
-                            <div class="product-id">
-                                SKU-${product.id}
-                            </div>
-                        </div>
-                    </div>
-                </td>
-
-                <td>${escapeHTML(product.category)}</td>
-                <td>${product.quantity} copë</td>
-                <td><b>${euro(product.price)}</b></td>
-                <td>${status(product)}</td>
-
-                <td>
-                    <div class="actions">
-                        <button class="edit"
-                            onclick="editProduct(${product.id})"
-                            title="Edito">✎</button>
-
-                        <button class="delete"
-                            onclick="deleteProduct(${product.id})"
-                            title="Fshije">✕</button>
-                    </div>
-                </td>
-            </tr>
-        `).join("")
-        : `
-            <tr>
-                <td colspan="7" class="empty">
-                    Nuk u gjet asnjë produkt.
-                </td>
-            </tr>
-        `;
-
-    $("total").textContent = products.length;
-
-    $("stock").textContent =
-        products.filter(p => p.quantity > 5).length;
-
-    $("low").textContent =
-        products.filter(p => p.quantity <= 5).length;
-
-    const inventoryValue = products.reduce(
-        (sum, product) => sum + product.price * product.quantity,
-        0
-    );
-
-    $("value").textContent = euro(inventoryValue);
-
-    $("count").textContent =
-        `Duke shfaqur ${filtered.length} nga ${products.length} produkte`;
-}
-
-// Hap formularin
-function openModal(product = null) {
-    $("productForm").reset();
-
-    $("editId").value = product ? product.id : "";
-
-    $("modalTitle").textContent = product
-        ? "Ndrysho produktin"
-        : "Shto produkt të ri";
-
-    if (product) {
-        $("name").value = product.name;
-        $("category").value = product.category;
-        $("price").value = product.price;
-        $("quantity").value = product.quantity;
-        $("photo").value = product.photo || "";
-    }
-
-    $("modalBg").style.display = "flex";
-}
-
-function closeModal() {
-    $("modalBg").style.display = "none";
-}
-
-// Ndrysho produktin
-function editProduct(id) {
-    const product = products.find(p => p.id === id);
-
-    if (product) {
-        openModal(product);
-    }
-}
-
-// Fshij produktin
-async function deleteProduct(id) {
-    const product = products.find(p => p.id === id);
-
-    if (!product) return;
-
-    if (!confirm(`A dëshiron ta fshish "${product.name}"?`)) {
-        return;
-    }
-
-    try {
-        const response = await fetch("delete_product.php", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ id })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || "Fshirja dështoi.");
-        }
-
-        await loadProducts();
-        alert("Produkti u fshi me sukses!");
-
-    } catch (error) {
         alert(error.message);
     }
 }
 
-// Shto ose përditëso produktin
-$("productForm").addEventListener("submit", async event => {
-    event.preventDefault();
+// Shfaq produktet
+function renderProducts() {
+    const tbody = $("products");
+
+    if (!tbody) return;
+
+    const search = ($("search")?.value || "").toLowerCase();
+    const filter = $("filter")?.value || "";
+
+    const filtered = products.filter(product => {
+        const matchesSearch =
+            product.name.toLowerCase().includes(search) ||
+            product.category.toLowerCase().includes(search);
+
+        const matchesFilter =
+            !filter || product.category === filter;
+
+        return matchesSearch && matchesFilter;
+    });
+
+    tbody.innerHTML = filtered.map(product => `
+        <tr>
+            <td>
+                ${product.photo
+                    ? `<img src="${escapeHTML(product.photo)}"
+                           alt="${escapeHTML(product.name)}"
+                           width="45">`
+                    : "—"}
+            </td>
+
+            <td>${escapeHTML(product.name)}</td>
+            <td>${escapeHTML(product.category)}</td>
+            <td>${product.quantity}</td>
+            <td>${euro(product.price)}</td>
+            <td>${euro(product.quantity * product.price)}</td>
+
+            <td>
+                <button onclick="editProduct(${product.id})">
+                    Ndrysho
+                </button>
+
+                <button onclick="deleteProduct(${product.id})">
+                    Fshij
+                </button>
+            </td>
+        </tr>
+    `).join("");
+
+    if ($("count")) {
+        $("count").textContent = filtered.length;
+    }
+}
+
+// Statistikat
+function updateStats() {
+    const total = products.length;
+
+    const stock = products.reduce(
+        (sum, p) => sum + Number(p.quantity), 0
+    );
+
+    const value = products.reduce(
+        (sum, p) => sum + Number(p.quantity) * Number(p.price), 0
+    );
+
+    const low = products.filter(
+        p => Number(p.quantity) <= 5
+    ).length;
+
+    if ($("total")) $("total").textContent = total;
+    if ($("stock")) $("stock").textContent = stock;
+    if ($("value")) $("value").textContent = euro(value);
+    if ($("low")) $("low").textContent = low;
+}
+
+// Hap formularin
+function openModal() {
+    $("productForm")?.reset();
+
+    if ($("editId")) $("editId").value = "";
+
+    const modal = $("productModal");
+    if (modal) modal.style.display = "flex";
+}
+
+// Mbyll formularin
+function closeModal() {
+    const modal = $("productModal");
+    if (modal) modal.style.display = "none";
+}
+
+// Ndrysho produktin
+function editProduct(id) {
+    const product = products.find(p => Number(p.id) === Number(id));
+
+    if (!product) return;
+
+    $("editId").value = product.id;
+    $("name").value = product.name;
+    $("category").value = product.category;
+    $("price").value = product.price;
+    $("quantity").value = product.quantity;
+    $("photo").value = product.photo || "";
+
+    const modal = $("productModal");
+    if (modal) modal.style.display = "flex";
+}
+
+// Ruaj produktin
+$("productForm")?.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const editId = $("editId").value;
 
     const product = {
-        id: $("editId").value || null,
+        id: editId ? Number(editId) : null,
         name: $("name").value.trim(),
         category: $("category").value,
         price: Number($("price").value),
@@ -230,45 +183,39 @@ $("productForm").addEventListener("submit", async event => {
     };
 
     try {
-        const response = await fetch("save_product.php", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(product)
-        });
+        const action = editId ? "update" : "add";
 
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || "Ruajtja dështoi.");
-        }
+        await apiRequest(action, product);
 
         closeModal();
         await loadProducts();
-
-        alert("Produkti u ruajt me sukses!");
 
     } catch (error) {
         alert(error.message);
     }
 });
 
-// Kërkimi dhe filtrimi
-$("search").addEventListener("input", render);
-$("filter").addEventListener("change", render);
-
-$("globalSearch").addEventListener("input", () => {
-    $("search").value = $("globalSearch").value;
-    render();
-});
-
-// Mbyll modalin kur klikohet jashtë
-$("modalBg").addEventListener("click", event => {
-    if (event.target === $("modalBg")) {
-        closeModal();
+// Fshij produktin
+async function deleteProduct(id) {
+    if (!confirm("A dëshiron ta fshish këtë produkt?")) {
+        return;
     }
-});
+
+    try {
+        await apiRequest("delete", { id });
+
+        await loadProducts();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// Kërkimi
+$("search")?.addEventListener("input", renderProducts);
+
+// Filtrimi
+$("filter")?.addEventListener("change", renderProducts);
 
 // Ngarko produktet kur hapet faqja
-loadProducts();
+document.addEventListener("DOMContentLoaded", loadProducts);
