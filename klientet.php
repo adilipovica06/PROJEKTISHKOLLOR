@@ -224,6 +224,7 @@ $formaHapur = $editKlient !== null;
 
     <nav>
         <a href="admin_dashboard.php">⌂ <span>Dashboard</span></a>
+        <a href="perdoruesit.php">♙ <span>Përdoruesit</span></a>
         <a href="invertari.html">⬡ <span>Produktet</span></a>
         <a href="porosite.php">🛒 <span>Porositë</span></a>
         <a href="klientet.php" class="active">♧ <span>Klientët</span></a>
