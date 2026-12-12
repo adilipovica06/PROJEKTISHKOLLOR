@@ -2,11 +2,12 @@
 <?php
 session_start();
 
-// Kontrollo nëse përdoruesi është i kyçur
 if (!isset($_SESSION["user_id"])) {
     header("Location: login.php");
     exit();
 }
+
+require_once "Database.php";
 
 // Planet e Inventari.io
 $planet = [
@@ -14,22 +15,19 @@ $planet = [
         "cmimi" => 9.99,
         "pershkrimi" => "Për biznese të vogla"
     ],
-
     "Pro" => [
         "cmimi" => 19.99,
         "pershkrimi" => "Për biznese në rritje"
     ],
-
     "Enterprise" => [
         "cmimi" => 49.99,
         "pershkrimi" => "Për biznese të mëdha"
     ]
 ];
 
-// Merr planin nga URL ose nga forma
-$plani = $_POST["plan"] ?? $_GET["plan"] ?? "Pro";
+// Plani fillestar
+$plani = $_GET["plan"] ?? "Pro";
 
-// Kontrollo nëse plani ekziston
 if (!isset($planet[$plani])) {
     $plani = "Pro";
 }
@@ -38,7 +36,7 @@ $cmimi = $planet[$plani]["cmimi"];
 
 // Të dhënat e përdoruesit
 $emri = $_SESSION["fullname"] ?? $_SESSION["username"] ?? "";
-$email = $_POST["email"] ?? ($_SESSION["email"] ?? "");
+$email = $_SESSION["email"] ?? "";
 
 // CSRF Token
 if (empty($_SESSION["csrf_token"])) {
@@ -46,25 +44,61 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 $mesazhi = "";
+$pagesaSukses = isset($_GET["success"]) && $_GET["success"] === "1";
 
-// Kontrollo formularin
+// Përzgjedhja e planit nga POST
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $plani = $_POST["plan"] ?? "";
+
+    if (!isset($planet[$plani])) {
+        $mesazhi = "Plani i zgjedhur nuk është valid.";
+        $plani = "Pro";
+    }
 
     $token = $_POST["csrf_token"] ?? "";
 
     if (
-        !is_string($token) ||
-        !hash_equals($_SESSION["csrf_token"], $token)
+        $mesazhi === "" &&
+        (!is_string($token) ||
+        !hash_equals($_SESSION["csrf_token"], $token))
     ) {
         $mesazhi = "Kërkesa nuk është valide.";
-    } else {
+    }
 
-        // Këtu do të lidhet porta reale e pagesave të bankës.
-        // Mos prano ose ruaj numrin e kartelës dhe CVV në PHP.
+    // Regjistrimi i pagesës demonstrative
+    if ($mesazhi === "") {
 
-        $mesazhi = "Pagesa nuk mund të kryhet ende. Sistemi i bankës nuk është integruar.";
+        try {
+
+            $cmimi = $planet[$plani]["cmimi"];
+
+            $sql = "INSERT INTO subscriptions
+                    (user_id, plan, price, payment_method, status, start_date, end_date)
+                    VALUES
+                    (:user_id, :plan, :price, 'card', 'Paid',
+                     NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY))";
+
+            $stmt = $pdo->prepare($sql);
+
+            $stmt->execute([
+                ":user_id" => $_SESSION["user_id"],
+                ":plan" => $plani,
+                ":price" => $cmimi
+            ]);
+
+            // Ridrejtim për të shmangur regjistrimin e dyfishtë
+            header("Location: checkout.php?success=1&plan=" . urlencode($plani));
+            exit();
+
+        } catch (PDOException $e) {
+
+            $mesazhi = "Ndodhi një gabim gjatë regjistrimit të abonimit.";
+        }
     }
 }
+
+$cmimi = $planet[$plani]["cmimi"];
 ?>
 
 <!DOCTYPE html>
@@ -254,24 +288,7 @@ body {
     border-color: #168cff;
 }
 
-/* BANK CARDS */
-
-.card-types {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.card-type {
-    border: 1px solid #e0e8f2;
-    padding: 9px 17px;
-    border-radius: 7px;
-    font-size: 14px;
-    font-weight: bold;
-    color: #263c5c;
-}
-
-/* SECURE PAYMENT PLACEHOLDER */
+/* DEMO PAYMENT */
 
 .bank-notice {
     background: #f1f7ff;
@@ -388,6 +405,12 @@ body {
     font-size: 14px;
 }
 
+.success-message {
+    background: #e9f9ef;
+    border: 1px solid #b8ebca;
+    color: #16743a;
+}
+
 /* FOOTER */
 
 footer {
@@ -463,7 +486,7 @@ footer {
         <h1>Përfundo pagesën</h1>
 
         <p>
-            Zgjidh planin tënd dhe plotëso të dhënat për abonimin.
+            Zgjidh planin tënd dhe konfirmo abonimin.
         </p>
 
     </div>
@@ -478,12 +501,23 @@ footer {
     <?php endif; ?>
 
 
+    <?php if ($pagesaSukses): ?>
+
+        <div class="message success-message">
+            <strong>✓ Pagesa u regjistrua me sukses!</strong>
+            <p>Abonimi yt <?= htmlspecialchars($plani) ?> është aktiv për 30 ditë.</p>
+        </div>
+
+    <?php endif; ?>
+
+
     <form method="POST" action="checkout.php" id="paymentForm">
 
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
-
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>"
+        >
 
         <div class="checkout-layout">
 
@@ -541,8 +575,8 @@ footer {
                     <input
                         type="text"
                         value="<?= htmlspecialchars($emri) ?>"
-                        placeholder="Shkruani emrin tuaj"
-                        required
+                        placeholder="Emri juaj"
+                        readonly
                     >
 
                 </div>
@@ -555,8 +589,8 @@ footer {
                     <input
                         type="email"
                         value="<?= htmlspecialchars($email) ?>"
-                        placeholder="Shkruani emailin tuaj"
-                        required
+                        placeholder="Email juaj"
+                        readonly
                     >
 
                 </div>
@@ -564,43 +598,39 @@ footer {
 
                 <h2 class="section-title" style="margin-top:30px;">
 
-                    3. Të dhënat bankare
+                    3. Konfirmimi i pagesës
 
                 </h2>
 
 
-                <div class="card-types">
-
-                    <div class="card-type">VISA</div>
-
-                    <div class="card-type">Mastercard</div>
-
-                </div>
-
-
                 <div class="bank-notice">
 
-                    <strong>🔒 Formulari i sigurt i bankës</strong>
+                    <strong>🧪 Pagesë demonstrative</strong>
 
-                    Të dhënat e kartelës do të plotësohen përmes
-                    formularit të sigurt të bankës pasi të integrohet
-                    porta e pagesave.
+                    Ky është një projekt testues.
+                    Nuk kërkohen të dhëna bankare dhe nuk kryhet
+                    asnjë pagesë reale.
 
-                    Mos vendos të dhëna reale bankare në këtë demonstrim.
+                    Duke klikuar butonin më poshtë, abonimi do të
+                    regjistrohet në databazë si i paguar.
 
                 </div>
 
 
-                <button type="submit" class="pay-button">
+                <button
+                    type="submit"
+                    class="pay-button"
+                    <?= $pagesaSukses ? "disabled" : "" ?>
+                >
 
-                    Vazhdo me pagesën
+                    <?= $pagesaSukses ? "Pagesa u konfirmua" : "Konfirmo pagesën test" ?>
 
                 </button>
 
 
                 <div class="security">
 
-                    🔒 Pagesa do të përpunohet nga banka në mënyrë të sigurt.
+                    ✓ Pagesë vetëm për demonstrim. Nuk përdoret kartelë bankare.
 
                 </div>
 
@@ -653,7 +683,7 @@ footer {
 
                     <span>Kohëzgjatja</span>
 
-                    <strong>1 muaj</strong>
+                    <strong>30 ditë</strong>
 
                 </div>
 
@@ -662,7 +692,7 @@ footer {
 
                     <span>Mënyra e pagesës</span>
 
-                    <strong>Kartelë bankare</strong>
+                    <strong>Demonstrim</strong>
 
                 </div>
 
@@ -682,7 +712,7 @@ footer {
 
                 <div class="security">
 
-                    🛡 Abonimi aktivizohet vetëm pas konfirmimit të pagesës.
+                    🛡 Abonimi regjistrohet pas konfirmimit.
 
                 </div>
 
