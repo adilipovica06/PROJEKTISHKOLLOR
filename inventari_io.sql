@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 11, 2026 at 12:04 PM
+-- Generation Time: Dec 11, 2026 at 12:19 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -95,6 +95,26 @@ CREATE TABLE `users` (
 INSERT INTO `users` (`id`, `fullname`, `username`, `email`, `password`, `created_at`, `role`) VALUES
 (3, 'Adi', 'Adi', 'adilipovica06@gmail.com', '$2y$10$4ivCIjaUJMhnzF5WvoZOQOHGQYASKy.aRO7tKYCN7ItwxWrA031ZW', '2026-12-07 12:16:23', 'admin');
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `user_settings`
+--
+
+CREATE TABLE `user_settings` (
+  `user_id` int(11) NOT NULL,
+  `business_name` varchar(100) NOT NULL DEFAULT 'Inventari',
+  `email` varchar(150) NOT NULL DEFAULT '',
+  `phone` varchar(30) DEFAULT '',
+  `address` text DEFAULT NULL,
+  `currency` enum('EUR','USD','CHF') NOT NULL DEFAULT 'EUR',
+  `theme` enum('light','dark') NOT NULL DEFAULT 'light',
+  `notifications` enum('all','important','off') NOT NULL DEFAULT 'all',
+  `low_stock` int(11) NOT NULL DEFAULT 5,
+  `backup_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 --
 -- Indexes for dumped tables
 --
@@ -126,6 +146,12 @@ ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `username` (`username`),
   ADD UNIQUE KEY `email` (`email`);
+
+--
+-- Indexes for table `user_settings`
+--
+ALTER TABLE `user_settings`
+  ADD PRIMARY KEY (`user_id`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -164,6 +190,12 @@ ALTER TABLE `users`
 --
 ALTER TABLE `products`
   ADD CONSTRAINT `fk_products_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `user_settings`
+--
+ALTER TABLE `user_settings`
+  ADD CONSTRAINT `fk_user_settings_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
