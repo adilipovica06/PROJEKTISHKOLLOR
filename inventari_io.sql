@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 12, 2026 at 03:48 PM
+-- Generation Time: Dec 12, 2026 at 05:28 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -90,6 +90,14 @@ CREATE TABLE `subscriptions` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `subscriptions`
+--
+
+INSERT INTO `subscriptions` (`id`, `user_id`, `plan`, `price`, `payment_method`, `status`, `start_date`, `end_date`, `created_at`) VALUES
+(1, 3, 'Enterprise', 49.99, 'card', 'Paid', '2026-12-12 15:54:03', '2027-01-11 15:54:03', '2026-12-12 14:54:03'),
+(2, 4, 'Enterprise', 49.99, 'card', 'Paid', '2026-12-12 17:00:32', '2027-01-11 17:00:32', '2026-12-12 16:00:32');
+
 -- --------------------------------------------------------
 
 --
@@ -111,7 +119,8 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `fullname`, `username`, `email`, `password`, `created_at`, `role`) VALUES
-(3, 'Adi', 'Adi', 'adilipovica06@gmail.com', '$2y$10$4ivCIjaUJMhnzF5WvoZOQOHGQYASKy.aRO7tKYCN7ItwxWrA031ZW', '2026-12-07 12:16:23', 'admin');
+(3, 'Adi', 'Adi', 'adilipovica06@gmail.com', '$2y$10$4ivCIjaUJMhnzF5WvoZOQOHGQYASKy.aRO7tKYCN7ItwxWrA031ZW', '2026-12-07 12:16:23', 'admin'),
+(4, 'Test', 'Test', 'testtest@gmail.com', '$2y$10$XMW5tDA5PcWQvqJlSmr80eJInBrVzuQx4aM7jTyATnHoV9cwIJi.O', '2026-12-12 15:58:37', 'admin');
 
 -- --------------------------------------------------------
 
@@ -132,6 +141,14 @@ CREATE TABLE `user_settings` (
   `backup_enabled` tinyint(1) NOT NULL DEFAULT 1,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `user_settings`
+--
+
+INSERT INTO `user_settings` (`user_id`, `business_name`, `email`, `phone`, `address`, `currency`, `theme`, `notifications`, `low_stock`, `backup_enabled`, `updated_at`) VALUES
+(3, 'Inventari', 'adilipovica06@gmail.com', '', '', 'EUR', 'light', 'all', 5, 1, '2026-12-12 14:53:24'),
+(4, 'Inventari', 'testtest@gmail.com', '', '', 'EUR', 'light', 'all', 5, 1, '2026-12-12 15:59:36');
 
 --
 -- Indexes for dumped tables
@@ -204,13 +221,13 @@ ALTER TABLE `products`
 -- AUTO_INCREMENT for table `subscriptions`
 --
 ALTER TABLE `subscriptions`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Constraints for dumped tables
