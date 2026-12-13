@@ -3,23 +3,24 @@ let products = [];
 
 const $ = id => document.getElementById(id);
 
-const euro = n =>
-    Number(n).toLocaleString("de-DE", {
+const euro = number =>
+    Number(number).toLocaleString("de-DE", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     }) + " €";
 
+// Siguria e tekstit HTML
 function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#039;"
-    })[c]);
+    })[character]);
 }
 
-// Komunikimi me produktet.php
+// Lidhja me produktet.php
 async function apiRequest(action = null, data = null) {
     const options = {};
 
@@ -35,17 +36,16 @@ async function apiRequest(action = null, data = null) {
     }
 
     const response = await fetch("produktet.php", options);
-
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-        throw new Error(result.message || "Gabim gjatë komunikimit me serverin.");
+        throw new Error(result.message || "Ndodhi një gabim.");
     }
 
     return result;
 }
 
-// Ngarkimi i produkteve
+// Ngarko produktet nga databaza
 async function loadProducts() {
     try {
         const result = await apiRequest();
@@ -57,122 +57,159 @@ async function loadProducts() {
 
     } catch (error) {
         console.error(error);
-        alert(error.message);
+
+        $("products").innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    ${escapeHTML(error.message)}
+                </td>
+            </tr>
+        `;
     }
 }
 
-// Shfaqja e produkteve
+// Shfaq produktet
 function renderProducts() {
     const tbody = $("products");
 
-    if (!tbody) return;
+    const search = (
+        $("search").value + " " +
+        $("globalSearch").value
+    ).toLowerCase().trim();
 
-    const search =
-        (($("search")?.value || "") +
-        " " +
-        ($("globalSearch")?.value || "")).toLowerCase();
-
-    const filter = $("filter")?.value || "";
+    const filter = $("filter").value;
 
     const filtered = products.filter(product => {
         const matchesSearch =
-            product.name.toLowerCase().includes(search) ||
-            product.category.toLowerCase().includes(search);
+            String(product.name).toLowerCase().includes(search) ||
+            String(product.category).toLowerCase().includes(search);
 
-        const matchesFilter =
+        const matchesCategory =
             !filter || product.category === filter;
 
-        return matchesSearch && matchesFilter;
+        return matchesSearch && matchesCategory;
     });
 
-    tbody.innerHTML = filtered.map(product => `
-        <tr>
-            <td>${product.id}</td>
+    if (filtered.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Nuk u gjet asnjë produkt.
+                </td>
+            </tr>
+        `;
+    } else {
+        tbody.innerHTML = filtered.map(product => {
+            const quantity = Number(product.quantity);
 
-            <td>
-                ${product.photo
-                    ? `<img src="${escapeHTML(product.photo)}"
-                           alt="${escapeHTML(product.name)}"
-                           width="40">`
-                    : ""}
-                ${escapeHTML(product.name)}
-            </td>
+            let status = "Në stok";
+            let statusClass = "available";
 
-            <td>${escapeHTML(product.category)}</td>
+            if (quantity <= 0) {
+                status = "Pa stok";
+                statusClass = "out";
+            } else if (quantity <= 5) {
+                status = "Stok i ulët";
+                statusClass = "low";
+            }
 
-            <td>${product.quantity}</td>
+            return `
+                <tr>
+                    <td>#${Number(product.id)}</td>
 
-            <td>${euro(product.price)}</td>
+                    <td>
+                        <div class="product">
+                            ${
+                                product.photo
+                                ? `<img src="${escapeHTML(product.photo)}"
+                                    alt="${escapeHTML(product.name)}"
+                                    onerror="this.style.display='none'">`
+                                : ""
+                            }
 
-            <td>
-                ${Number(product.quantity) <= 0
-                    ? "Pa stok"
-                    : Number(product.quantity) <= 5
-                        ? "Stok i ulët"
-                        : "Në stok"}
-            </td>
+                            <span class="product-name">
+                                ${escapeHTML(product.name)}
+                            </span>
+                        </div>
+                    </td>
 
-            <td>
-                <button type="button"
-                    onclick="editProduct(${product.id})">
-                    Ndrysho
-                </button>
+                    <td>${escapeHTML(product.category)}</td>
 
-                <button type="button"
-                    onclick="deleteProduct(${product.id})">
-                    Fshij
-                </button>
-            </td>
-        </tr>
-    `).join("");
+                    <td>${quantity}</td>
 
-    if ($("count")) {
-        $("count").textContent =
-            `Duke shfaqur ${filtered.length} produkte`;
+                    <td>${euro(product.price)}</td>
+
+                    <td>
+                        <span class="badge ${statusClass}">
+                            ${status}
+                        </span>
+                    </td>
+
+                    <td>
+                        <div class="actions">
+                            <button class="edit" type="button"
+                                onclick="editProduct(${Number(product.id)})">
+                                Ndrysho
+                            </button>
+
+                            <button class="delete" type="button"
+                                onclick="deleteProduct(${Number(product.id)})">
+                                Fshij
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("");
     }
+
+    $("count").textContent =
+        `Duke shfaqur ${filtered.length} produkte`;
 }
 
-// Statistikat
+// Përditëso statistikat
 function updateStats() {
     const total = products.length;
 
     const stock = products.reduce(
-        (sum, p) => sum + Number(p.quantity), 0
+        (sum, product) => sum + Number(product.quantity), 0
     );
 
     const value = products.reduce(
-        (sum, p) => sum + Number(p.quantity) * Number(p.price), 0
+        (sum, product) =>
+            sum + Number(product.quantity) * Number(product.price), 0
     );
 
     const low = products.filter(
-        p => Number(p.quantity) <= 5
+        product => Number(product.quantity) <= 5
     ).length;
 
-    if ($("total")) $("total").textContent = total;
-    if ($("stock")) $("stock").textContent = stock;
-    if ($("value")) $("value").textContent = euro(value);
-    if ($("low")) $("low").textContent = low;
+    $("total").textContent = total;
+    $("stock").textContent = stock;
+    $("value").textContent = euro(value);
+    $("low").textContent = low;
 }
 
-// Hapja e modalit
+// Hape formularin për produkt të ri
 function openModal() {
     $("productForm").reset();
 
     $("editId").value = "";
     $("modalTitle").textContent = "Shto produkt të ri";
+    $("saveButton").textContent = "Ruaj produktin";
 
     $("modalBg").style.display = "flex";
 }
 
-// Mbyllja e modalit
+// Mbylle formularin
 function closeModal() {
     $("modalBg").style.display = "none";
 }
 
-// Ndryshimi i produktit
+// Ndrysho produktin
 function editProduct(id) {
     const product = products.find(
-        p => Number(p.id) === Number(id)
+        item => Number(item.id) === Number(id)
     );
 
     if (!product) return;
@@ -185,12 +222,14 @@ function editProduct(id) {
     $("photo").value = product.photo || "";
 
     $("modalTitle").textContent = "Ndrysho produktin";
+    $("saveButton").textContent = "Ruaj ndryshimet";
+
     $("modalBg").style.display = "flex";
 }
 
-// Ruajtja e produktit
-$("productForm").addEventListener("submit", async function(e) {
-    e.preventDefault();
+// Ruaj produktin ose ndryshimet
+$("productForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
 
     const editId = $("editId").value;
 
@@ -202,6 +241,11 @@ $("productForm").addEventListener("submit", async function(e) {
         quantity: Number($("quantity").value),
         photo: $("photo").value.trim()
     };
+
+    const saveButton = $("saveButton");
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Duke ruajtur...";
 
     try {
         const action = editId ? "update" : "add";
@@ -217,10 +261,17 @@ $("productForm").addEventListener("submit", async function(e) {
     } catch (error) {
         console.error(error);
         alert(error.message);
+
+    } finally {
+        saveButton.disabled = false;
+
+        saveButton.textContent = editId
+            ? "Ruaj ndryshimet"
+            : "Ruaj produktin";
     }
 });
 
-// Fshirja e produktit
+// Fshij produktin
 async function deleteProduct(id) {
     if (!confirm("A dëshiron ta fshish këtë produkt?")) {
         return;
@@ -234,6 +285,7 @@ async function deleteProduct(id) {
         alert("Produkti u fshi me sukses!");
 
     } catch (error) {
+        console.error(error);
         alert(error.message);
     }
 }
@@ -243,5 +295,12 @@ $("search").addEventListener("input", renderProducts);
 $("globalSearch").addEventListener("input", renderProducts);
 $("filter").addEventListener("change", renderProducts);
 
-// Ngarkimi fillestar
+// Mbyll formularin kur klikohet jashtë tij
+$("modalBg").addEventListener("click", function(event) {
+    if (event.target === $("modalBg")) {
+        closeModal();
+    }
+});
+
+// Ngarko produktet kur hapet faqja
 document.addEventListener("DOMContentLoaded", loadProducts);
