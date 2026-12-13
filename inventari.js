@@ -9,7 +9,7 @@ const euro = number =>
         maximumFractionDigits: 2
     }) + " €";
 
-// Siguria e tekstit HTML
+// Siguria e tekstit
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -20,7 +20,7 @@ function escapeHTML(value) {
     })[character]);
 }
 
-// Lidhja me produktet.php
+// Komunikimi me produktet.php
 async function apiRequest(action = null, data = null) {
     const options = {};
 
@@ -29,6 +29,7 @@ async function apiRequest(action = null, data = null) {
         options.headers = {
             "Content-Type": "application/json"
         };
+
         options.body = JSON.stringify({
             action,
             ...data
@@ -39,13 +40,13 @@ async function apiRequest(action = null, data = null) {
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-        throw new Error(result.message || "Ndodhi një gabim.");
+        throw new Error(result.message || "Gabim gjatë komunikimit me serverin.");
     }
 
     return result;
 }
 
-// Ngarko produktet nga databaza
+// Ngarko produktet
 async function loadProducts() {
     try {
         const result = await apiRequest();
@@ -68,21 +69,27 @@ async function loadProducts() {
     }
 }
 
-// Shfaq produktet
+// Shfaq produktet në tabelë
 function renderProducts() {
     const tbody = $("products");
 
-    const search = (
-        $("search").value + " " +
-        $("globalSearch").value
-    ).toLowerCase().trim();
+    const searches = [
+        $("search").value.trim().toLowerCase(),
+        $("globalSearch").value.trim().toLowerCase()
+    ].filter(Boolean);
 
     const filter = $("filter").value;
 
     const filtered = products.filter(product => {
+        const text = (
+            String(product.name) + " " +
+            String(product.category) + " " +
+            String(product.id)
+        ).toLowerCase();
+
         const matchesSearch =
-            String(product.name).toLowerCase().includes(search) ||
-            String(product.category).toLowerCase().includes(search);
+            searches.length === 0 ||
+            searches.some(term => text.includes(term));
 
         const matchesCategory =
             !filter || product.category === filter;
@@ -121,9 +128,11 @@ function renderProducts() {
                         <div class="product">
                             ${
                                 product.photo
-                                ? `<img src="${escapeHTML(product.photo)}"
+                                ? `<img
+                                    src="${escapeHTML(product.photo)}"
                                     alt="${escapeHTML(product.name)}"
-                                    onerror="this.style.display='none'">`
+                                    onerror="this.style.display='none'"
+                                >`
                                 : ""
                             }
 
@@ -147,12 +156,16 @@ function renderProducts() {
 
                     <td>
                         <div class="actions">
-                            <button class="edit" type="button"
+                            <button
+                                type="button"
+                                class="edit"
                                 onclick="editProduct(${Number(product.id)})">
                                 Ndrysho
                             </button>
 
-                            <button class="delete" type="button"
+                            <button
+                                type="button"
+                                class="delete"
                                 onclick="deleteProduct(${Number(product.id)})">
                                 Fshij
                             </button>
@@ -190,18 +203,17 @@ function updateStats() {
     $("low").textContent = low;
 }
 
-// Hape formularin për produkt të ri
+// Hap formularin
 function openModal() {
     $("productForm").reset();
 
     $("editId").value = "";
     $("modalTitle").textContent = "Shto produkt të ri";
-    $("saveButton").textContent = "Ruaj produktin";
 
     $("modalBg").style.display = "flex";
 }
 
-// Mbylle formularin
+// Mbyll formularin
 function closeModal() {
     $("modalBg").style.display = "none";
 }
@@ -222,12 +234,11 @@ function editProduct(id) {
     $("photo").value = product.photo || "";
 
     $("modalTitle").textContent = "Ndrysho produktin";
-    $("saveButton").textContent = "Ruaj ndryshimet";
 
     $("modalBg").style.display = "flex";
 }
 
-// Ruaj produktin ose ndryshimet
+// Ruaj produktin
 $("productForm").addEventListener("submit", async function(event) {
     event.preventDefault();
 
@@ -242,7 +253,9 @@ $("productForm").addEventListener("submit", async function(event) {
         photo: $("photo").value.trim()
     };
 
-    const saveButton = $("saveButton");
+    const saveButton = $("productForm").querySelector(
+        'button[type="submit"]'
+    );
 
     saveButton.disabled = true;
     saveButton.textContent = "Duke ruajtur...";
@@ -254,6 +267,9 @@ $("productForm").addEventListener("submit", async function(event) {
 
         closeModal();
 
+        $("productForm").reset();
+        $("editId").value = "";
+
         await loadProducts();
 
         alert("Produkti u ruajt me sukses!");
@@ -264,10 +280,7 @@ $("productForm").addEventListener("submit", async function(event) {
 
     } finally {
         saveButton.disabled = false;
-
-        saveButton.textContent = editId
-            ? "Ruaj ndryshimet"
-            : "Ruaj produktin";
+        saveButton.textContent = "Ruaj produktin";
     }
 });
 
@@ -303,4 +316,4 @@ $("modalBg").addEventListener("click", function(event) {
 });
 
 // Ngarko produktet kur hapet faqja
-document.addEventListener("DOMContentLoaded", loadProducts);
+loadProducts();
