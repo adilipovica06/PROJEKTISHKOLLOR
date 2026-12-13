@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 12, 2026 at 05:28 PM
+-- Generation Time: Dec 12, 2026 at 04:36 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -37,6 +37,13 @@ CREATE TABLE `klientet` (
   `statusi` enum('Aktiv','Joaktiv') NOT NULL DEFAULT 'Aktiv'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `klientet`
+--
+
+INSERT INTO `klientet` (`id`, `emri`, `email`, `telefoni`, `adresa`, `data_regjistrimit`, `statusi`) VALUES
+(7, 'Adi', 'adilipovica06@gmail.com', '123123', 'Gjilan', '2026-12-12', 'Aktiv');
+
 -- --------------------------------------------------------
 
 --
@@ -53,6 +60,13 @@ CREATE TABLE `porosite` (
   `statusi` enum('Në pritje','Në proces','E përfunduar') NOT NULL DEFAULT 'Në pritje',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `porosite`
+--
+
+INSERT INTO `porosite` (`id`, `order_number`, `klienti`, `produkti`, `data_porosi`, `shuma`, `statusi`, `created_at`) VALUES
+(9, '#261212163412', 'Adi', '2', '2026-12-01', 100.00, 'E përfunduar', '2026-12-12 15:34:12');
 
 -- --------------------------------------------------------
 
@@ -120,7 +134,8 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (`id`, `fullname`, `username`, `email`, `password`, `created_at`, `role`) VALUES
 (3, 'Adi', 'Adi', 'adilipovica06@gmail.com', '$2y$10$4ivCIjaUJMhnzF5WvoZOQOHGQYASKy.aRO7tKYCN7ItwxWrA031ZW', '2026-12-07 12:16:23', 'admin'),
-(4, 'Test', 'Test', 'testtest@gmail.com', '$2y$10$XMW5tDA5PcWQvqJlSmr80eJInBrVzuQx4aM7jTyATnHoV9cwIJi.O', '2026-12-12 15:58:37', 'admin');
+(4, 'Test', 'Test', 'testtest@gmail.com', '$2y$10$XMW5tDA5PcWQvqJlSmr80eJInBrVzuQx4aM7jTyATnHoV9cwIJi.O', '2026-12-12 15:58:37', 'admin'),
+(5, 'User', 'User', 'user@gmail.com', '$2y$10$SBGqxMFCP5HesjnqUszhp.MQN5orYIqC10EFFZfdsqynWPSrNcHx2', '2026-12-12 15:31:22', 'user');
 
 -- --------------------------------------------------------
 
@@ -203,13 +218,13 @@ ALTER TABLE `user_settings`
 -- AUTO_INCREMENT for table `klientet`
 --
 ALTER TABLE `klientet`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `porosite`
 --
 ALTER TABLE `porosite`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `products`
@@ -227,7 +242,7 @@ ALTER TABLE `subscriptions`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- Constraints for dumped tables
