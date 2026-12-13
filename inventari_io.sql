@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 12, 2026 at 04:36 PM
+-- Generation Time: Dec 13, 2026 at 05:54 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -66,7 +66,8 @@ CREATE TABLE `porosite` (
 --
 
 INSERT INTO `porosite` (`id`, `order_number`, `klienti`, `produkti`, `data_porosi`, `shuma`, `statusi`, `created_at`) VALUES
-(9, '#261212163412', 'Adi', '2', '2026-12-01', 100.00, 'E përfunduar', '2026-12-12 15:34:12');
+(9, '#261212163412', 'Adi', '2', '2026-12-01', 100.00, 'E përfunduar', '2026-12-12 15:34:12'),
+(10, '#261213175130', 'Test', 'Puma', '2026-12-13', 90.00, 'Në pritje', '2026-12-13 16:51:30');
 
 -- --------------------------------------------------------
 
@@ -85,6 +86,14 @@ CREATE TABLE `products` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `products`
+--
+
+INSERT INTO `products` (`id`, `user_id`, `name`, `category`, `quantity`, `price`, `photo`, `created_at`, `updated_at`) VALUES
+(1, 3, 'Duks', 'Veshje', 15, 25.00, NULL, '2026-12-13 16:48:17', '2026-12-13 16:48:17'),
+(2, 3, 'Puma', 'Këpucë', 25, 90.00, 'https://us.puma.com/us/en/pd/suede-classic-mens-sneakers/399781?swatch=01', '2026-12-13 16:50:04', '2026-12-13 16:50:04');
 
 -- --------------------------------------------------------
 
@@ -162,7 +171,7 @@ CREATE TABLE `user_settings` (
 --
 
 INSERT INTO `user_settings` (`user_id`, `business_name`, `email`, `phone`, `address`, `currency`, `theme`, `notifications`, `low_stock`, `backup_enabled`, `updated_at`) VALUES
-(3, 'Inventari', 'adilipovica06@gmail.com', '', '', 'EUR', 'light', 'all', 5, 1, '2026-12-12 14:53:24'),
+(3, 'Inventari', 'adilipovica06@gmail.com', '123123', '', 'EUR', 'light', 'all', 5, 1, '2026-12-13 16:52:14'),
 (4, 'Inventari', 'testtest@gmail.com', '', '', 'EUR', 'light', 'all', 5, 1, '2026-12-12 15:59:36');
 
 --
@@ -224,13 +233,13 @@ ALTER TABLE `klientet`
 -- AUTO_INCREMENT for table `porosite`
 --
 ALTER TABLE `porosite`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `products`
 --
 ALTER TABLE `products`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `subscriptions`
