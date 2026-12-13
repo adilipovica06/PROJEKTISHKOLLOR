@@ -35,16 +35,17 @@ async function apiRequest(action = null, data = null) {
     }
 
     const response = await fetch("produktet.php", options);
+
     const result = await response.json();
 
     if (!response.ok || !result.success) {
-        throw new Error(result.message || "Ndodhi një gabim.");
+        throw new Error(result.message || "Gabim gjatë komunikimit me serverin.");
     }
 
     return result;
 }
 
-// Merr produktet nga databaza
+// Ngarkimi i produkteve
 async function loadProducts() {
     try {
         const result = await apiRequest();
@@ -53,19 +54,24 @@ async function loadProducts() {
 
         renderProducts();
         updateStats();
+
     } catch (error) {
         console.error(error);
         alert(error.message);
     }
 }
 
-// Shfaq produktet
+// Shfaqja e produkteve
 function renderProducts() {
     const tbody = $("products");
 
     if (!tbody) return;
 
-    const search = ($("search")?.value || "").toLowerCase();
+    const search =
+        (($("search")?.value || "") +
+        " " +
+        ($("globalSearch")?.value || "")).toLowerCase();
+
     const filter = $("filter")?.value || "";
 
     const filtered = products.filter(product => {
@@ -81,26 +87,39 @@ function renderProducts() {
 
     tbody.innerHTML = filtered.map(product => `
         <tr>
+            <td>${product.id}</td>
+
             <td>
                 ${product.photo
                     ? `<img src="${escapeHTML(product.photo)}"
                            alt="${escapeHTML(product.name)}"
-                           width="45">`
-                    : "—"}
+                           width="40">`
+                    : ""}
+                ${escapeHTML(product.name)}
             </td>
 
-            <td>${escapeHTML(product.name)}</td>
             <td>${escapeHTML(product.category)}</td>
+
             <td>${product.quantity}</td>
+
             <td>${euro(product.price)}</td>
-            <td>${euro(product.quantity * product.price)}</td>
 
             <td>
-                <button onclick="editProduct(${product.id})">
+                ${Number(product.quantity) <= 0
+                    ? "Pa stok"
+                    : Number(product.quantity) <= 5
+                        ? "Stok i ulët"
+                        : "Në stok"}
+            </td>
+
+            <td>
+                <button type="button"
+                    onclick="editProduct(${product.id})">
                     Ndrysho
                 </button>
 
-                <button onclick="deleteProduct(${product.id})">
+                <button type="button"
+                    onclick="deleteProduct(${product.id})">
                     Fshij
                 </button>
             </td>
@@ -108,7 +127,8 @@ function renderProducts() {
     `).join("");
 
     if ($("count")) {
-        $("count").textContent = filtered.length;
+        $("count").textContent =
+            `Duke shfaqur ${filtered.length} produkte`;
     }
 }
 
@@ -134,25 +154,26 @@ function updateStats() {
     if ($("low")) $("low").textContent = low;
 }
 
-// Hap formularin
+// Hapja e modalit
 function openModal() {
-    $("productForm")?.reset();
+    $("productForm").reset();
 
-    if ($("editId")) $("editId").value = "";
+    $("editId").value = "";
+    $("modalTitle").textContent = "Shto produkt të ri";
 
-    const modal = $("productModal");
-    if (modal) modal.style.display = "flex";
+    $("modalBg").style.display = "flex";
 }
 
-// Mbyll formularin
+// Mbyllja e modalit
 function closeModal() {
-    const modal = $("productModal");
-    if (modal) modal.style.display = "none";
+    $("modalBg").style.display = "none";
 }
 
-// Ndrysho produktin
+// Ndryshimi i produktit
 function editProduct(id) {
-    const product = products.find(p => Number(p.id) === Number(id));
+    const product = products.find(
+        p => Number(p.id) === Number(id)
+    );
 
     if (!product) return;
 
@@ -163,12 +184,12 @@ function editProduct(id) {
     $("quantity").value = product.quantity;
     $("photo").value = product.photo || "";
 
-    const modal = $("productModal");
-    if (modal) modal.style.display = "flex";
+    $("modalTitle").textContent = "Ndrysho produktin";
+    $("modalBg").style.display = "flex";
 }
 
-// Ruaj produktin
-$("productForm")?.addEventListener("submit", async function(e) {
+// Ruajtja e produktit
+$("productForm").addEventListener("submit", async function(e) {
     e.preventDefault();
 
     const editId = $("editId").value;
@@ -188,14 +209,18 @@ $("productForm")?.addEventListener("submit", async function(e) {
         await apiRequest(action, product);
 
         closeModal();
+
         await loadProducts();
 
+        alert("Produkti u ruajt me sukses!");
+
     } catch (error) {
+        console.error(error);
         alert(error.message);
     }
 });
 
-// Fshij produktin
+// Fshirja e produktit
 async function deleteProduct(id) {
     if (!confirm("A dëshiron ta fshish këtë produkt?")) {
         return;
@@ -206,16 +231,17 @@ async function deleteProduct(id) {
 
         await loadProducts();
 
+        alert("Produkti u fshi me sukses!");
+
     } catch (error) {
         alert(error.message);
     }
 }
 
-// Kërkimi
-$("search")?.addEventListener("input", renderProducts);
+// Kërkimi dhe filtrimi
+$("search").addEventListener("input", renderProducts);
+$("globalSearch").addEventListener("input", renderProducts);
+$("filter").addEventListener("change", renderProducts);
 
-// Filtrimi
-$("filter")?.addEventListener("change", renderProducts);
-
-// Ngarko produktet kur hapet faqja
+// Ngarkimi fillestar
 document.addEventListener("DOMContentLoaded", loadProducts);
