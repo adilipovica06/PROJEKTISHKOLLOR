@@ -16,7 +16,7 @@
       <a href="dashboard.php">⌂ &nbsp; Dashboard</a>
       <a href="perdoruesit.php">▣ &nbsp; Përdoruesit</a>
       <a class="active" href="inventari.html">▣ &nbsp; Produktet</a>
-      <a href="porosite.php">▦ &nbsp; Porositë</a>      
+      <a href="porosite.php">▦ &nbsp; Porositë</a>
       <a href="klientet.php">♙ &nbsp; Klientët</a>
       <a href="raportet.php">▤ &nbsp; Raportet</a>
       <a href="abonimet.php">◇ &nbsp; Abonimet</a>
@@ -36,7 +36,7 @@
           <h1>Inventari</h1>
           <p class="subtitle">Menaxho produktet, çmimet dhe stokun e dyqanit.</p>
         </div>
-        <button class="primary" onclick="openModal()">+ Shto produkt</button>
+        <button type="button" class="primary" onclick="openModal()">+ Shto produkt</button>
       </div>
 
       <div class="stats">
@@ -93,7 +93,7 @@
         <div class="footer">
           <span id="count">Duke shfaqur 6 produkte</span>
           <div class="pages">
-            <button class="active">1</button>
+            <button type="button" class="active">1</button>
           </div>
         </div>
       </div>
@@ -114,10 +114,10 @@
 
       <div class="field">
         <label for="category">Kategoria</label>
-        <select id="category">
-          <option>Veshje</option>
-          <option>Këpucë</option>
-          <option>Aksesorë</option>
+        <select id="category" required>
+          <option value="Veshje">Veshje</option>
+          <option value="Këpucë">Këpucë</option>
+          <option value="Aksesorë">Aksesorë</option>
         </select>
       </div>
 
