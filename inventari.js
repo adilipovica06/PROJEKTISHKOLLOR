@@ -238,6 +238,15 @@ function editProduct(id) {
     $("modalBg").style.display = "flex";
 }
 
+document.getElementById('photo').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (file) {
+    const preview = document.getElementById('photoPreview');
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+  }
+});
+
 // Ruaj produktin
 $("productForm").addEventListener("submit", async function(event) {
     event.preventDefault();
