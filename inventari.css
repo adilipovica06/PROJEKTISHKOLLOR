@@ -462,6 +462,13 @@ tbody tr:hover {
     background: #dfe4ec;
 }
 
+#photoPreview {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 900px) {
